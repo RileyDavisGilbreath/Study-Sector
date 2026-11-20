@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Study Sector — Schedule</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body data-page="schedule">
+    <header class="top-bar">
+      <a class="top-bar__brand" href="index.html">Study Sector</a>
+      <nav class="top-bar__nav" aria-label="Primary">
+        <a href="search.html">Search</a>
+        <a href="publish.html">Publish</a>
+        <a href="schedule.html" aria-current="page">Schedule</a>
+      </nav>
+      <div class="top-bar__email" data-email></div>
+    </header>
+    <main>
+      <h1 class="page-title">Schedule</h1>
+      <p class="lede">Add your schedule photo</p>
+      <form class="stack" data-schedule-form action="#" method="get" onsubmit="return false;">
+        <div class="field">
+          <label for="schedule-need">What do you need</label>
+          <textarea
+            id="schedule-need"
+            name="need"
+            rows="3"
+            data-schedule-need
+            placeholder="e.g. before Thu 6:00 PM"
+          ></textarea>
+          <p class="field-hint">
+            Pick a schedule photo first, then ask with a day — like
+            <code>before Thu 6:00 PM</code> or <code>Thursday</code>.
+          </p>
+        </div>
+        <div class="field">
+          <label for="schedule-photo">Schedule photo</label>
+          <input
+            id="schedule-photo"
+            name="photo"
+            type="file"
+            accept="image/*"
+            data-schedule-photo
+          />
+        </div>
+      </form>
+      <div class="schedule-results" data-schedule-results></div>
+    </main>
+    <script src="seed.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

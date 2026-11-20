@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Study Sector — Schedule</title>
+<style>
+  /* Governs: Information Architecture AI schedule screen, State Patterns Sample match, UJ-3 climax. Spines win on conflict. */
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #E7E1D8; font-family: "Source Sans 3", sans-serif; color: #1C1917; }
+  .frame { max-width: 880px; margin: 24px auto; background: #F7F4EF; border: 1px solid #E4DDD4; min-height: 640px; }
+  .bar { display: flex; justify-content: space-between; align-items: center; padding: 16px 24px; border-bottom: 1px solid #E4DDD4; }
+  .links { display: flex; gap: 16px; }
+  a { color: #9E1B32; text-decoration: none; font-weight: 600; }
+  a.here { color: #1C1917; }
+  .email { font-size: 13px; font-weight: 600; }
+  main { padding: 24px; max-width: 560px; }
+  h1 { font-size: 28px; line-height: 1.2; font-weight: 600; margin: 0 0 16px; }
+  label { display: block; font-size: 13px; font-weight: 600; margin: 16px 0 8px; }
+  input { width: 100%; border: 1px solid #E4DDD4; background: #F7F4EF; border-radius: 6px; padding: 12px; font: 16px/1.5 "Source Sans 3", sans-serif; }
+  .card { margin-top: 24px; border: 1px solid #E4DDD4; border-radius: 10px; padding: 16px; }
+  .chip { font-size: 13px; font-weight: 600; color: #3F3A36; }
+  .note { margin-top: 12px; }
+</style>
+</head>
+<body>
+  <div class="frame">
+    <header class="bar">
+      <nav class="links">
+        <a href="key-search.html">Search</a>
+        <a href="key-publish.html">Publish</a>
+        <a class="here" href="key-schedule.html">Schedule</a>
+      </nav>
+      <div class="email">jlee@crimson.ua.edu</div>
+    </header>
+    <main>
+      <h1>Schedule</h1>
+      <label for="need">What do you need</label>
+      <input id="need" value="physics before Thursday night">
+      <label for="photo">Schedule photo</label>
+      <input id="photo" value="schedule.jpg">
+      <article class="card">
+        <div class="chip">Official</div>
+        <p>PY 211 · Thu 6:00–8:00 PM</p>
+        <p>Lloyd 306</p>
+        <p>Newton's laws problem set.</p>
+      </article>
+      <p class="note">This match is a sample. It does not read the photo.</p>
+    </main>
+  </div>
+</body>
+</html>

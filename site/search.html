@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Study Sector — Search</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body data-page="search">
+    <header class="top-bar">
+      <a class="top-bar__brand" href="index.html">Study Sector</a>
+      <nav class="top-bar__nav" aria-label="Primary">
+        <a href="search.html" aria-current="page">Search</a>
+        <a href="publish.html">Publish</a>
+        <a href="schedule.html">Schedule</a>
+      </nav>
+      <div class="top-bar__email" data-email></div>
+    </header>
+    <main>
+      <div class="ask-bar" data-ask-bar>
+        <label class="ask-bar__label" for="ask-q">Ask Study Sector</label>
+        <div class="ask-bar__row">
+          <input
+            id="ask-q"
+            name="ask"
+            type="search"
+            class="ask-bar__input"
+            autocomplete="off"
+            placeholder="Try: chemistry before Thursday 6:00 PM"
+            data-ask-input
+          />
+        </div>
+        <p class="ask-bar__hint">
+          Natural-language matches — same day/time rules as Schedule. Class and Sort options still work.
+        </p>
+      </div>
+      <div class="search-toolbar">
+        <div class="field class-field">
+          <label for="class-q">Class</label>
+          <div class="class-combo" data-class-combo>
+            <input
+              id="class-q"
+              name="q"
+              type="text"
+              role="combobox"
+              aria-autocomplete="list"
+              aria-expanded="false"
+              aria-controls="class-menu"
+              autocomplete="off"
+              data-class-input
+            />
+            <ul
+              id="class-menu"
+              class="class-combo__menu"
+              role="listbox"
+              data-class-menu
+              hidden
+            ></ul>
+          </div>
+        </div>
+        <button
+          type="button"
+          class="btn btn-secondary search-toolbar__all"
+          data-view-all
+          aria-pressed="false"
+        >
+          View all sessions
+        </button>
+      </div>
+      <details class="filters-disclosure" data-filters-disclosure>
+        <summary class="filters-disclosure__summary">Sort options</summary>
+        <div class="filters" data-filters>
+          <div class="field range-field">
+            <span class="field-legend" id="from-legend">From</span>
+            <div class="range-row" role="group" aria-labelledby="from-legend">
+              <label class="sr-only" for="from-day">From day</label>
+              <select id="from-day" data-from-day>
+                <option value=""></option>
+                <option value="Mon">Mon</option>
+                <option value="Tue">Tue</option>
+                <option value="Wed">Wed</option>
+                <option value="Thu">Thu</option>
+                <option value="Fri">Fri</option>
+                <option value="Sat">Sat</option>
+                <option value="Sun">Sun</option>
+              </select>
+              <label class="sr-only" for="from-time">From time</label>
+              <input id="from-time" data-from-time type="text" autocomplete="off" placeholder="5:00 PM" />
+            </div>
+          </div>
+          <div class="field range-field">
+            <span class="field-legend" id="to-legend">To</span>
+            <div class="range-row" role="group" aria-labelledby="to-legend">
+              <label class="sr-only" for="to-day">To day</label>
+              <select id="to-day" data-to-day>
+                <option value=""></option>
+                <option value="Mon">Mon</option>
+                <option value="Tue">Tue</option>
+                <option value="Wed">Wed</option>
+                <option value="Thu">Thu</option>
+                <option value="Fri">Fri</option>
+                <option value="Sat">Sat</option>
+                <option value="Sun">Sun</option>
+              </select>
+              <label class="sr-only" for="to-time">To time</label>
+              <input id="to-time" data-to-time type="text" autocomplete="off" placeholder="8:00 PM" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="filter-where">Location</label>
+            <input id="filter-where" data-where type="text" autocomplete="off" />
+          </div>
+          <div class="field">
+            <label for="filter-kind">Type</label>
+            <select id="filter-kind" data-kind>
+              <option value="">Any</option>
+              <option value="Official">Official</option>
+              <option value="Student-run">Student-run</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="filter-format">Format</label>
+            <select id="filter-format" data-format>
+              <option value="">Any</option>
+              <option value="Overview">Overview</option>
+              <option value="Drop-in">Drop-in</option>
+            </select>
+          </div>
+        </div>
+      </details>
+      <div data-search-results></div>
+    </main>
+    <script src="seed.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

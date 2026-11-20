@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Study Sector — Search</title>
+<style>
+  /* Governs: Information Architecture Search, State Patterns Recommendation, Component Patterns Session card and Query field, UJ-1 step 1. Spines win on conflict. */
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #E7E1D8; font-family: "Source Sans 3", sans-serif; color: #1C1917; }
+  .frame { max-width: 880px; margin: 24px auto; background: #F7F4EF; border: 1px solid #E4DDD4; min-height: 640px; }
+  .bar { display: flex; justify-content: space-between; align-items: center; padding: 16px 24px; border-bottom: 1px solid #E4DDD4; }
+  .links { display: flex; gap: 16px; }
+  a { color: #9E1B32; text-decoration: none; font-weight: 600; }
+  a.here { color: #1C1917; }
+  .email { font-size: 13px; font-weight: 600; }
+  main { padding: 24px; }
+  label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 8px; }
+  input { width: 100%; border: 1px solid #E4DDD4; background: #F7F4EF; border-radius: 6px; padding: 12px; font: 16px/1.5 "Source Sans 3", sans-serif; }
+  h1 { font-size: 28px; line-height: 1.2; font-weight: 600; margin: 24px 0 16px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .card { border: 1px solid #E4DDD4; border-radius: 10px; padding: 16px; }
+  .chip { font-size: 13px; font-weight: 600; letter-spacing: 0.02em; }
+  .official { color: #3F3A36; }
+  .student { color: #1F4B3A; }
+  .when, .where { margin: 8px 0 0; }
+  .topic { margin: 8px 0 0; color: #5C564E; }
+</style>
+</head>
+<body>
+  <div class="frame">
+    <header class="bar">
+      <nav class="links">
+        <a class="here" href="key-search.html">Search</a>
+        <a href="key-publish.html">Publish</a>
+        <a href="key-schedule.html">Schedule</a>
+      </nav>
+      <div class="email">jlee@crimson.ua.edu</div>
+    </header>
+    <main>
+      <label for="q">Search sessions</label>
+      <input id="q" value="">
+      <h1>Recently made</h1>
+      <div class="grid">
+        <a class="card" href="key-session.html">
+          <div class="chip official">Official</div>
+          <p class="when">CH 101 · Tue 5:00–8:00 PM</p>
+          <p class="where">Lloyd 335</p>
+          <p class="topic">Stoichiometry and limiting reactant for exam 2.</p>
+        </a>
+        <article class="card">
+          <div class="chip student">Student-run</div>
+          <p class="when">MATH 125 · Wed 7:00–8:30 PM</p>
+          <p class="where">Gorgas 205</p>
+          <p class="topic">Related rates. Bring the homework set.</p>
+        </article>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

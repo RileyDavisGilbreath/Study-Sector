@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Study Sector — Publish</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body data-page="publish">
+    <header class="top-bar">
+      <a class="top-bar__brand" href="index.html">Study Sector</a>
+      <nav class="top-bar__nav" aria-label="Primary">
+        <a href="search.html">Search</a>
+        <a href="publish.html" aria-current="page">Publish</a>
+        <a href="schedule.html">Schedule</a>
+      </nav>
+      <div class="top-bar__email" data-email></div>
+    </header>
+    <main>
+      <h1 class="page-title">Publish</h1>
+      <form class="stack" data-publish-form action="#" method="get">
+        <div class="field">
+          <label for="publish-name">Name</label>
+          <input id="publish-name" name="name" type="text" autocomplete="off" data-publish-name />
+          <p class="field-error" data-error-name hidden></p>
+        </div>
+        <div class="field">
+          <span class="field-legend" id="publish-when-legend">When</span>
+          <div class="range-row" role="group" aria-labelledby="publish-when-legend">
+            <label class="sr-only" for="publish-date">Date</label>
+            <input id="publish-date" data-publish-date type="date" />
+            <label class="sr-only" for="publish-start">Start</label>
+            <select id="publish-start" data-publish-start>
+              <option value="">Start</option>
+              <option value="12:00">12:00</option>
+              <option value="12:30">12:30</option>
+              <option value="1:00">1:00</option>
+              <option value="1:30">1:30</option>
+              <option value="2:00">2:00</option>
+              <option value="2:30">2:30</option>
+              <option value="3:00">3:00</option>
+              <option value="3:30">3:30</option>
+              <option value="4:00">4:00</option>
+              <option value="4:30">4:30</option>
+              <option value="5:00">5:00</option>
+              <option value="5:30">5:30</option>
+              <option value="6:00">6:00</option>
+              <option value="6:30">6:30</option>
+              <option value="7:00">7:00</option>
+              <option value="7:30">7:30</option>
+              <option value="8:00">8:00</option>
+              <option value="8:30">8:30</option>
+              <option value="9:00">9:00</option>
+              <option value="9:30">9:30</option>
+              <option value="10:00">10:00</option>
+              <option value="10:30">10:30</option>
+              <option value="11:00">11:00</option>
+              <option value="11:30">11:30</option>
+            </select>
+            <span class="when-sep" aria-hidden="true">–</span>
+            <label class="sr-only" for="publish-end">End</label>
+            <select id="publish-end" data-publish-end>
+              <option value="">End</option>
+              <option value="12:00">12:00</option>
+              <option value="12:30">12:30</option>
+              <option value="1:00">1:00</option>
+              <option value="1:30">1:30</option>
+              <option value="2:00">2:00</option>
+              <option value="2:30">2:30</option>
+              <option value="3:00">3:00</option>
+              <option value="3:30">3:30</option>
+              <option value="4:00">4:00</option>
+              <option value="4:30">4:30</option>
+              <option value="5:00">5:00</option>
+              <option value="5:30">5:30</option>
+              <option value="6:00">6:00</option>
+              <option value="6:30">6:30</option>
+              <option value="7:00">7:00</option>
+              <option value="7:30">7:30</option>
+              <option value="8:00">8:00</option>
+              <option value="8:30">8:30</option>
+              <option value="9:00">9:00</option>
+              <option value="9:30">9:30</option>
+              <option value="10:00">10:00</option>
+              <option value="10:30">10:30</option>
+              <option value="11:00">11:00</option>
+              <option value="11:30">11:30</option>
+            </select>
+            <label class="sr-only" for="publish-ampm">AM or PM</label>
+            <select id="publish-ampm" data-publish-ampm>
+              <option value="">AM/PM</option>
+              <option value="AM">AM</option>
+              <option value="PM">PM</option>
+            </select>
+          </div>
+          <p class="field-error" data-error-when hidden></p>
+        </div>
+        <div class="field">
+          <label for="publish-where">Location</label>
+          <select id="publish-where" name="where" data-publish-where>
+            <option value="">Select a location</option>
+          </select>
+          <p class="field-hint" data-location-hint>
+            Pick a time first — rooms already booked then are marked unavailable.
+          </p>
+          <p class="field-error" data-error-where hidden></p>
+        </div>
+        <div class="field">
+          <label for="publish-topic">Topic outline</label>
+          <textarea id="publish-topic" name="topicOutline" rows="3" data-publish-topic></textarea>
+        </div>
+        <p class="maker">Session maker <span data-email></span></p>
+        <button class="btn" type="submit" data-publish-submit>Publish session</button>
+      </form>
+      <section class="published-section" aria-labelledby="published-heading">
+        <h2 class="section-title" id="published-heading">Your published sessions</h2>
+        <p class="lede">Signup counts include other Students plus your RSVP when you go.</p>
+        <div class="published-list" data-published-list></div>
+      </section>
+    </main>
+    <dialog class="confirm-dialog" data-publish-dialog>
+      <h2 class="page-title">Look right?</h2>
+      <dl class="confirm-list" data-confirm-list></dl>
+      <div class="confirm-actions">
+        <button type="button" class="btn" data-confirm>Confirm</button>
+        <button type="button" class="btn btn-secondary" data-cancel>Cancel</button>
+      </div>
+    </dialog>
+    <script src="seed.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

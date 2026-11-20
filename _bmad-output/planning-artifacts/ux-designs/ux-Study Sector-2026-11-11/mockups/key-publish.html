@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Study Sector — Publish</title>
+<style>
+  /* Governs: Information Architecture Publish, Component Patterns Publish form, UJ-2 steps 1–2. Spines win on conflict. */
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #E7E1D8; font-family: "Source Sans 3", sans-serif; color: #1C1917; }
+  .frame { max-width: 880px; margin: 24px auto; background: #F7F4EF; border: 1px solid #E4DDD4; min-height: 640px; }
+  .bar { display: flex; justify-content: space-between; align-items: center; padding: 16px 24px; border-bottom: 1px solid #E4DDD4; }
+  .links { display: flex; gap: 16px; }
+  a { color: #9E1B32; text-decoration: none; font-weight: 600; }
+  a.here { color: #1C1917; }
+  .email { font-size: 13px; font-weight: 600; }
+  main { padding: 24px; max-width: 560px; }
+  h1 { font-size: 28px; line-height: 1.2; font-weight: 600; margin: 0 0 8px; }
+  .help { color: #5C564E; margin: 0 0 24px; }
+  label { display: block; font-size: 13px; font-weight: 600; margin: 16px 0 8px; }
+  input, textarea { width: 100%; border: 1px solid #E4DDD4; background: #F7F4EF; border-radius: 6px; padding: 12px; font: 16px/1.5 "Source Sans 3", sans-serif; }
+  button { margin-top: 24px; background: #9E1B32; color: #fff; border: 0; border-radius: 6px; padding: 12px 16px; font: 600 16px/1.5 "Source Sans 3", sans-serif; }
+</style>
+</head>
+<body>
+  <div class="frame">
+    <header class="bar">
+      <nav class="links">
+        <a href="key-search.html">Search</a>
+        <a class="here" href="key-publish.html">Publish</a>
+        <a href="key-schedule.html">Schedule</a>
+      </nav>
+      <div class="email">jlee@crimson.ua.edu</div>
+    </header>
+    <main>
+      <h1>Publish session</h1>
+      <p class="help">Classmates arrive knowing the topic. Teaching it is how you learn it.</p>
+      <label for="when">Start time</label>
+      <input id="when" value="Thu 4:00–5:00 PM">
+      <label for="where">Location</label>
+      <input id="where" value="Gorgas 101">
+      <label for="topic">Topic outline</label>
+      <textarea id="topic" rows="3">MIS 430 exam review. Bring questions.</textarea>
+      <p class="help">Session maker: jlee@crimson.ua.edu</p>
+      <button type="button">Publish session</button>
+    </main>
+  </div>
+</body>
+</html>
