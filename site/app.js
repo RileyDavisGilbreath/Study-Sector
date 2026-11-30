@@ -1,6 +1,7 @@
 (function (global) {
   var APPENDED_KEY = "study-sector.appended";
   var RSVPS_KEY = "study-sector.rsvps";
+  var RSVP_QUESTIONS_KEY = "study-sector.rsvp-questions";
 
   function readJsonArray(key) {
     try {
@@ -1056,15 +1057,24 @@
 
   function rsvpControlsHtml(session, data) {
     if (!session || !String(session.course || "").trim()) return "";
+    var question = getRsvpQuestion(session.id);
+    var field =
+      '<div class="field rsvp-question">' +
+      '<label for="rsvp-question">Is there anything you would like the instructor to go over?</label>' +
+      '<textarea id="rsvp-question" name="rsvpQuestion" rows="3" data-rsvp-question>' +
+      escapeHtml(question) +
+      '</textarea>' +
+      '</div>';
     if (hasRsvp(session.id)) {
       var label = rsvpStatusLabel(session, data);
       return (
+        field +
         '<p class="rsvp-status">' +
         escapeHtml(label) +
         '</p><button type="button" class="btn btn-secondary" data-rsvp-cancel>Cancel RSVP</button>'
       );
     }
-    return '<button type="button" class="btn" data-rsvp-add>RSVP</button>';
+    return field + '<button type="button" class="btn" data-rsvp-add>RSVP</button>';
   }
 
   function escapeHtml(value) {
@@ -1353,10 +1363,17 @@
     mount.innerHTML = sessionDetailHtml(session);
     if (rsvpMount) {
       rsvpMount.innerHTML = rsvpControlsHtml(session, data);
+      var questionField = rsvpMount.querySelector("[data-rsvp-question]");
+      if (questionField) {
+        questionField.addEventListener("input", function () {
+          setRsvpQuestion(session.id, questionField.value);
+        });
+      }
       var addBtn = rsvpMount.querySelector("[data-rsvp-add]");
       var cancelBtn = rsvpMount.querySelector("[data-rsvp-cancel]");
       if (addBtn) {
         addBtn.addEventListener("click", function () {
+          setRsvpQuestion(session.id, questionField ? questionField.value : "");
           addRsvp(session.id);
           renderSession(root, data);
         });
@@ -1364,6 +1381,7 @@
       if (cancelBtn) {
         cancelBtn.addEventListener("click", function () {
           removeRsvp(session.id);
+          setRsvpQuestion(session.id, "");
           renderSession(root, data);
         });
       }
@@ -1484,6 +1502,8 @@
     addRsvp: addRsvp,
     removeRsvp: removeRsvp,
     hasRsvp: hasRsvp,
+    getRsvpQuestion: getRsvpQuestion,
+    setRsvpQuestion: setRsvpQuestion,
     isSessionOver: isSessionOver,
     rsvpStatusLabel: rsvpStatusLabel,
     rsvpControlsHtml: rsvpControlsHtml,
@@ -1531,5 +1551,31 @@
     } else {
       boot();
     }
+  }
+
+  function readRsvpQuestions() {
+    try {
+      var raw = global.sessionStorage && global.sessionStorage.getItem(RSVP_QUESTIONS_KEY);
+      if (raw == null || raw === "") return {};
+      var parsed = JSON.parse(raw);
+      return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+    } catch (err) {
+      return {};
+    }
+  }
+
+  function getRsvpQuestion(id) {
+    var questions = readRsvpQuestions();
+    return id && questions[id] != null ? String(questions[id]) : "";
+  }
+
+  function setRsvpQuestion(id, question) {
+    if (!id || !global.sessionStorage) return "";
+    var questions = readRsvpQuestions();
+    var value = String(question || "").trim();
+    if (value) questions[id] = value;
+    else delete questions[id];
+    global.sessionStorage.setItem(RSVP_QUESTIONS_KEY, JSON.stringify(questions));
+    return value;
   }
 })(typeof window !== "undefined" ? window : globalThis);

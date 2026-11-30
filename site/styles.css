@@ -1032,3 +1032,8 @@ main {
     transition: none;
   }
 }
+
+.rsvp-question {
+  width: 100%;
+  max-width: 32rem;
+}
