@@ -2,6 +2,8 @@
   var APPENDED_KEY = "study-sector.appended";
   var RSVPS_KEY = "study-sector.rsvps";
   var RSVP_QUESTIONS_KEY = "study-sector.rsvp-questions";
+  var SCHEDULE_KEY = "study-sector.schedule";
+  var REPORTS_KEY = "study-sector.reports";
 
   function readJsonArray(key) {
     try {
@@ -117,7 +119,10 @@
     if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== dayNum) {
       return "";
     }
+    var weekday = WEEKDAYS[weekdayIndexFromDate(date)];
     return (
+      weekday +
+      ", " +
       MONTHS[month - 1] +
       " " +
       dayOrdinal(dayNum) +
@@ -142,6 +147,7 @@
       return opt.name === where;
     });
     return {
+      name: ((root.querySelector("[data-publish-title]") || {}).value || "").trim(),
       course: ((root.querySelector("[data-publish-name]") || {}).value || "").trim(),
       date: dateValue,
       start: String(start).trim(),
@@ -155,7 +161,7 @@
   }
 
   function clearPublishErrors(root) {
-    ["name", "when", "where"].forEach(function (key) {
+    ["title", "name", "when", "where", "honor"].forEach(function (key) {
       var el = root.querySelector("[data-error-" + key + "]");
       if (!el) return;
       el.hidden = true;
@@ -174,13 +180,18 @@
       }
       ok = false;
     }
-    if (!fields.course) fail("name", "The name is required.");
+    if (!fields.name) fail("title", "The session name is required.");
+    if (!fields.course) fail("name", "The class is required.");
     if (!fields.date || !fields.start || !fields.end || !fields.ampm || !fields.when) {
       fail("when", "Date, start, end, and AM/PM are required.");
     }
     if (!fields.where) fail("where", "The location is required.");
     else if (fields.when && fields._locationAvailable === false) {
       fail("where", "That location is unavailable at this time.");
+    }
+    var honor = root && root.querySelector("[data-publish-honor]");
+    if (honor && !honor.checked) {
+      fail("honor", "Agree to the honor code before publishing.");
     }
     return ok;
   }
@@ -189,13 +200,22 @@
     return {
       id: newSessionId(data),
       kind: "Student-run",
+      name: fields.name || fields.course,
       course: fields.course,
       when: fields.when,
       where: fields.where,
       topicOutline: fields.topicOutline || "",
       makerEmail: (data && data.email) || "",
       scheduleSample: false,
+      updatedAt: "Nov 20, 2026",
     };
+  }
+
+  function sessionDisplayName(session) {
+    if (!session) return "";
+    var name = String(session.name || "").trim();
+    if (name) return name;
+    return String(session.course || "").trim();
   }
 
   function appendPublishedSession(session) {
@@ -247,6 +267,11 @@
       '<h3 class="session-card__title">' +
       escapeHtml(session.course) +
       "</h3>" +
+      (sessionDisplayName(session) !== String(session.course || "").trim()
+        ? '<p class="session-card__subject">' +
+          escapeHtml(sessionDisplayName(session)) +
+          "</p>"
+        : "") +
       '<p class="session-card__stat">' +
       escapeHtml(formatSignupStat(count)) +
       "</p>" +
@@ -257,6 +282,7 @@
       escapeHtml(session.where) +
       "</p>" +
       topic +
+      updatedAtHtml(session) +
       "</a>"
     );
   }
@@ -319,9 +345,26 @@
     return interval.end <= now.minutes;
   }
 
+  function isSessionStarted(session, nowText) {
+    var interval = parseWhen(session && session.when);
+    var now = parseNow(nowText);
+    if (!interval || !now) return false;
+    return interval.start <= now.minutes;
+  }
+
+  function canReportSession(session, data) {
+    return Boolean(
+      session &&
+        hasRsvp(session.id) &&
+        isSessionStarted(session, data && data.now)
+    );
+  }
+
   function rsvpStatusLabel(session, data) {
     if (!session || !hasRsvp(session.id)) return null;
-    return isSessionOver(session, data && data.now) ? "Attended" : "You're going";
+    if (isSessionOver(session, data && data.now)) return "Attended";
+    if (isSessionStarted(session, data && data.now)) return "In progress";
+    return "You're going";
   }
 
   var WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -342,7 +385,7 @@
   var WHEN_RE =
     /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun)\s+(\d{1,2}:\d{2})\s*[–-]\s*(\d{1,2}:\d{2})\s*(AM|PM)$/i;
   var WHEN_DATE_RE =
-    /^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{1,2}:\d{2})\s*[–-]\s*(\d{1,2}:\d{2})\s*(AM|PM)$/i;
+    /^(?:(Mon|Tue|Wed|Thu|Fri|Sat|Sun),?\s+)?(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{1,2}:\d{2})\s*[–-]\s*(\d{1,2}:\d{2})\s*(AM|PM)$/i;
   var ENDPOINT_RE =
     /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun)\s+(\d{1,2}:\d{2})\s*(AM|PM)$/i;
 
@@ -420,18 +463,25 @@
     var dateMatch = text.match(WHEN_DATE_RE);
     if (!dateMatch) return null;
     var monthName = MONTHS.find(function (m) {
-      return m.toLowerCase() === dateMatch[1].toLowerCase();
+      return m.toLowerCase() === dateMatch[2].toLowerCase();
     });
     if (!monthName) return null;
     var monthIndex = MONTHS.indexOf(monthName);
-    var dayNum = parseInt(dateMatch[2], 10);
-    var year = new Date().getFullYear();
+    var dayNum = parseInt(dateMatch[3], 10);
+    // Seed catalog is fixed to Nov 2026 weekdays; don't drift with wall-clock year.
+    var year = 2026;
     var date = new Date(year, monthIndex, dayNum, 12, 0, 0, 0);
     if (date.getMonth() !== monthIndex || date.getDate() !== dayNum) return null;
     var di2 = weekdayIndexFromDate(date);
-    var ampm2 = dateMatch[5];
-    var start2 = clockToMinutes(dateMatch[3], ampm2);
-    var end2 = clockToMinutes(dateMatch[4], ampm2);
+    if (dateMatch[1]) {
+      var labeled = WEEKDAYS.find(function (d) {
+        return d.toLowerCase() === dateMatch[1].toLowerCase();
+      });
+      if (labeled && dayIndex(labeled) !== di2) return null;
+    }
+    var ampm2 = dateMatch[6];
+    var start2 = clockToMinutes(dateMatch[4], ampm2);
+    var end2 = clockToMinutes(dateMatch[5], ampm2);
     if (start2 == null || end2 == null) return null;
     return {
       start: di2 * 24 * 60 + start2,
@@ -478,7 +528,8 @@
       if (to.minutes < from.minutes) return false;
       var interval = parseWhen(session.when);
       if (!interval) return false;
-      if (!(interval.start <= to.minutes && interval.end >= from.minutes)) {
+      // Exclusive end: a Session starting exactly at `to` is outside the window.
+      if (!(interval.start < to.minutes && interval.end > from.minutes)) {
         return false;
       }
     }
@@ -510,13 +561,111 @@
   }
 
   var SCHEDULE_PHOTO_NOTE = "This match does not read the photo.";
+  var SCHEDULE_MANUAL_NOTE = "Matches use the free times you entered.";
   var SCHEDULE_NEEDS_DAY = "The schedule needs a day.";
   var SCHEDULE_NEEDS_PHOTO =
-    "Add a schedule photo to see Sessions that fit your question.";
+    "Add a schedule photo or enter free times to see Sessions that fit your question.";
+  var SCHEDULE_NO_MATCH = "No good match.";
   var SCHEDULE_DAY_TOKEN =
     "(Mon(?:day)?|Tue(?:sday)?|Wed(?:nesday)?|Thu(?:rsday)?|Fri(?:day)?|Sat(?:urday)?|Sun(?:day)?)";
   var SCHEDULE_ENDPOINT =
     SCHEDULE_DAY_TOKEN + "\\s+\\d{1,2}:\\d{2}\\s*(?:AM|PM)";
+  // Demo free/busy from a schedule photo — keep Free windows covering Match fixtures.
+  var DEMO_FREEBUSY = [
+    { label: "Busy", detail: "Mon 9:00–11:00 AM" },
+    { label: "Free", detail: "Mon 11:00 AM–2:00 PM" },
+    { label: "Busy", detail: "Tue 2:00–4:00 PM" },
+    { label: "Free", detail: "Tue 4:00–9:00 PM" },
+    { label: "Free", detail: "Wed 5:00–9:00 PM" },
+    { label: "Free", detail: "Thu 12:00–8:30 PM" },
+    { label: "Free", detail: "Fri 12:00–4:00 PM" },
+    { label: "Busy", detail: "Fri 4:00–5:30 PM" },
+    { label: "Free", detail: "Fri 5:30–9:00 PM" },
+  ];
+
+  function readScheduleState() {
+    try {
+      var raw =
+        global.sessionStorage && global.sessionStorage.getItem(SCHEDULE_KEY);
+      if (!raw) return { mode: "photo", hasPhoto: false, manual: null };
+      var parsed = JSON.parse(raw);
+      return parsed && typeof parsed === "object"
+        ? parsed
+        : { mode: "photo", hasPhoto: false, manual: null };
+    } catch (err) {
+      return { mode: "photo", hasPhoto: false, manual: null };
+    }
+  }
+
+  function writeScheduleState(state) {
+    if (!global.sessionStorage) return;
+    global.sessionStorage.setItem(SCHEDULE_KEY, JSON.stringify(state || {}));
+  }
+
+  function clearScheduleState() {
+    if (!global.sessionStorage) return;
+    global.sessionStorage.removeItem(SCHEDULE_KEY);
+  }
+
+  function getReportedIds() {
+    return readJsonArray(REPORTS_KEY);
+  }
+
+  function addReport(id) {
+    if (!id) return getReportedIds();
+    var ids = getReportedIds().filter(function (x) {
+      return x !== id;
+    });
+    ids.unshift(id);
+    if (!global.sessionStorage) return ids;
+    global.sessionStorage.setItem(REPORTS_KEY, JSON.stringify(ids));
+    return ids;
+  }
+
+  function hasReport(id) {
+    return getReportedIds().indexOf(id) !== -1;
+  }
+
+  function scheduleWhyLine(question) {
+    var q = String(question || "").trim();
+    if (!q) return "Fits your free time.";
+    return "Fits your free time: " + q;
+  }
+
+  var SCHEDULE_CLASH_LINE = "Clashes with your schedule";
+
+  function myClasses(data) {
+    var list = data && Array.isArray(data.classes) ? data.classes : [];
+    return list
+      .map(function (c) {
+        return String(c || "").trim();
+      })
+      .filter(Boolean);
+  }
+
+  function sessionInMyClasses(session, data) {
+    var roster = myClasses(data);
+    if (roster.length === 0) return true;
+    var course = String(session && session.course || "").trim();
+    return roster.indexOf(course) !== -1;
+  }
+
+  function upcomingSessions(sessions, data) {
+    var nowText = data && data.now;
+    return (sessions || []).filter(function (session) {
+      return session && !isSessionOver(session, nowText);
+    });
+  }
+
+  // Discovery lists hide past Sessions, but keep ones the Student already RSVP'd to.
+  function discoverySessions(sessions, data) {
+    var nowText = data && data.now;
+    return (sessions || []).filter(function (session) {
+      if (!session || !String(session.course || "").trim()) return false;
+      if (hasRsvp(session.id)) return true;
+      return !isSessionOver(session, nowText);
+    });
+  }
 
   function normalizeScheduleDay(token) {
     token = String(token || "").toLowerCase();
@@ -605,38 +754,192 @@
     if (constraint.kind === "range") {
       if (constraint.to.minutes < constraint.from.minutes) return false;
       return (
-        interval.start <= constraint.to.minutes &&
-        interval.end >= constraint.from.minutes
+        interval.start < constraint.to.minutes &&
+        interval.end > constraint.from.minutes
       );
     }
     return false;
   }
 
-  function scheduleView(data, question, hasFile) {
+  function intervalsOverlap(a, b) {
+    return Boolean(a && b && a.start < b.end && a.end > b.start);
+  }
+
+  function parseFreeBusyDetail(detail) {
+    var text = String(detail || "").trim();
+    var match = text.match(
+      new RegExp(
+        "^" +
+          SCHEDULE_DAY_TOKEN +
+          "\\s+(\\d{1,2}:\\d{2})\\s*(AM|PM)?\\s*[\\u2013\\-]\\s*(\\d{1,2}:\\d{2})\\s*(AM|PM)$",
+        "i"
+      )
+    );
+    if (!match) return null;
+    var dayName = normalizeScheduleDay(match[1]);
+    if (!dayName) return null;
+    var endAmpm = match[5];
+    var startAmpm = match[3] || endAmpm;
+    var startMins = clockToMinutes(match[2], startAmpm);
+    var endMins = clockToMinutes(match[4], endAmpm);
+    if (startMins == null || endMins == null) return null;
+    var base = dayIndex(dayName) * 24 * 60;
+    return { start: base + startMins, end: base + endMins };
+  }
+
+  function manualFreeWindow(manual) {
+    if (!manual) return null;
+    var from = parseScheduleEndpoint(manual.day + " " + manual.from);
+    var to = parseScheduleEndpoint(manual.day + " " + manual.to);
+    if (!from || !to || to.minutes <= from.minutes) return null;
+    return { start: from.minutes, end: to.minutes };
+  }
+
+  function scheduleWindows(mode, manual) {
+    if (mode === "manual") {
+      var free = manualFreeWindow(manual);
+      return { free: free ? [free] : [], busy: [] };
+    }
+    var free = [];
+    var busy = [];
+    DEMO_FREEBUSY.forEach(function (block) {
+      var interval = parseFreeBusyDetail(block.detail);
+      if (!interval) return;
+      if (String(block.label || "").toLowerCase() === "busy") busy.push(interval);
+      else free.push(interval);
+    });
+    return { free: free, busy: busy };
+  }
+
+  function sessionOverlapsBusy(session, busy) {
+    var interval = parseWhen(session && session.when);
+    if (!interval) return false;
+    return (busy || []).some(function (block) {
+      return intervalsOverlap(interval, block);
+    });
+  }
+
+  function sessionFitsFreeWindows(session, free) {
+    var interval = parseWhen(session && session.when);
+    if (!interval) return false;
+    if (!free || free.length === 0) return true;
+    return free.some(function (block) {
+      return intervalsOverlap(interval, block);
+    });
+  }
+
+  function scheduleAvailabilityNote(mode) {
+    return mode === "manual" ? SCHEDULE_MANUAL_NOTE : SCHEDULE_PHOTO_NOTE;
+  }
+
+  function scheduleView(data, question, hasSchedule, opts) {
+    opts = opts || {};
+    var mode = opts.mode === "manual" ? "manual" : "photo";
+    var manual = opts.manual || null;
+    var note = scheduleAvailabilityNote(mode);
     var asked = Boolean(String(question || "").trim());
-    if (!hasFile) {
+    if (!hasSchedule) {
       return {
         sessions: [],
+        clashes: [],
         message: asked ? SCHEDULE_NEEDS_PHOTO : null,
         note: null,
+        why: null,
+        clashLine: null,
       };
     }
     var constraint = parseScheduleQuestion(question);
     if (constraint.kind === "needs-day") {
       return {
         sessions: [],
+        clashes: [],
         message: SCHEDULE_NEEDS_DAY,
-        note: SCHEDULE_PHOTO_NOTE,
+        note: note,
+        why: null,
+        clashLine: null,
       };
     }
-    var sessions = allSessions(data).filter(function (session) {
+    var windows = scheduleWindows(mode, manual);
+    var rosterPool = upcomingSessions(allSessions(data), data).filter(function (
+      session
+    ) {
       return (
         session &&
         String(session.course || "").trim() &&
-        sessionFitsSchedule(session, constraint)
+        sessionInMyClasses(session, data)
       );
     });
-    return { sessions: sessions, message: null, note: SCHEDULE_PHOTO_NOTE };
+    var sessions = rosterPool.filter(function (session) {
+      return (
+        sessionFitsSchedule(session, constraint) &&
+        !sessionOverlapsBusy(session, windows.busy) &&
+        sessionFitsFreeWindows(session, windows.free)
+      );
+    });
+    var clashes = rosterPool.filter(function (session) {
+      return sessionOverlapsBusy(session, windows.busy);
+    });
+    if (sessions.length === 0) {
+      return {
+        sessions: [],
+        clashes: clashes,
+        message: SCHEDULE_NO_MATCH,
+        note: note,
+        why: null,
+        clashLine: clashes.length ? SCHEDULE_CLASH_LINE : null,
+      };
+    }
+    return {
+      sessions: sessions,
+      clashes: clashes,
+      message: null,
+      note: note,
+      why: scheduleWhyLine(question),
+      clashLine: clashes.length ? SCHEDULE_CLASH_LINE : null,
+    };
+  }
+
+  function freebusyHtml(mode, manual) {
+    if (mode === "manual") {
+      var free = manualFreeWindow(manual);
+      if (!free || !manual) return "";
+      var detail =
+        manual.day + " " + manual.from + "–" + manual.to;
+      return (
+        "<li><strong>Free</strong> " + escapeHtml(detail) + "</li>"
+      );
+    }
+    return DEMO_FREEBUSY.map(function (block) {
+      return (
+        "<li><strong>" +
+        escapeHtml(block.label) +
+        "</strong> " +
+        escapeHtml(block.detail) +
+        "</li>"
+      );
+    }).join("");
+  }
+
+  function readManualFreeTimes(root) {
+    var day = ((root.querySelector("[data-schedule-free-day]") || {}).value || "").trim();
+    var from = ((root.querySelector("[data-schedule-free-from]") || {}).value || "").trim();
+    var to = ((root.querySelector("[data-schedule-free-to]") || {}).value || "").trim();
+    if (!day || !from || !to) return null;
+    return { day: day, from: from, to: to };
+  }
+
+  function manualQuestion(manual) {
+    if (!manual) return "";
+    return (
+      "from " +
+      manual.day +
+      " " +
+      manual.from +
+      " to " +
+      manual.day +
+      " " +
+      manual.to
+    );
   }
 
   function renderSchedule(root, data) {
@@ -644,41 +947,155 @@
     if (!mount) return;
     var needEl = root.querySelector("[data-schedule-need]");
     var photoEl = root.querySelector("[data-schedule-photo]");
+    var freebusy = root.querySelector("[data-schedule-freebusy]");
+    var freebusyList = root.querySelector("[data-schedule-freebusy-list]");
+    var state = readScheduleState();
+    var mode = state.mode === "manual" ? "manual" : "photo";
     var question = needEl ? needEl.value : "";
-    var hasFile = Boolean(
-      photoEl && photoEl.files && photoEl.files.length > 0
+    var hasPhoto = Boolean(
+      (photoEl && photoEl.files && photoEl.files.length > 0) || state.hasPhoto
     );
-    var view = scheduleView(data, question, hasFile);
+    var manual = mode === "manual" ? readManualFreeTimes(root) : null;
+    if (mode === "manual" && manual && !String(question || "").trim()) {
+      question = manualQuestion(manual);
+    }
+    var hasSchedule = mode === "manual" ? Boolean(manual) : hasPhoto;
+    if (freebusy) {
+      freebusy.hidden = !hasSchedule;
+      if (freebusyList && hasSchedule) {
+        freebusyList.innerHTML = freebusyHtml(mode, manual);
+      }
+    }
+    var view = scheduleView(data, question, hasSchedule, {
+      mode: mode,
+      manual: manual,
+    });
     var html = "";
+    var roster = myClasses(data);
+    if (roster.length && hasSchedule) {
+      html +=
+        '<p class="schedule-note">Checked against your classes: ' +
+        escapeHtml(roster.join(", ")) +
+        "</p>";
+    }
     if (view.message) {
       html +=
         '<p class="schedule-message">' + escapeHtml(view.message) + "</p>";
     }
-    html += view.sessions
-      .map(function (session) {
-        return cardHtml(session, new URLSearchParams());
-      })
-      .join("");
+    if (view.sessions.length) {
+      html += '<h2 class="section-title">Matches</h2>';
+      html += view.sessions
+        .map(function (session) {
+          return cardHtml(session, new URLSearchParams(), null, view.why);
+        })
+        .join("");
+    }
+    if (view.clashes && view.clashes.length) {
+      html += '<h2 class="section-title">Conflicts</h2>';
+      html += view.clashes
+        .map(function (session) {
+          return cardHtml(session, new URLSearchParams(), null, null, {
+            clash: true,
+          });
+        })
+        .join("");
+    }
     if (view.note) {
       html += '<p class="schedule-note">' + escapeHtml(view.note) + "</p>";
     }
     mount.innerHTML = html;
   }
 
+  function setScheduleMode(root, mode) {
+    var photoField = root.querySelector("[data-schedule-photo-field]");
+    var manualField = root.querySelector("[data-schedule-manual-field]");
+    var buttons = root.querySelectorAll("[data-schedule-mode]");
+    var next = mode === "manual" ? "manual" : "photo";
+    for (var i = 0; i < buttons.length; i++) {
+      var pressed = buttons[i].getAttribute("data-schedule-mode") === next;
+      buttons[i].setAttribute("aria-pressed", pressed ? "true" : "false");
+    }
+    if (photoField) photoField.hidden = next === "manual";
+    if (manualField) manualField.hidden = next !== "manual";
+    var state = readScheduleState();
+    state.mode = next;
+    writeScheduleState(state);
+  }
+
   function bindSchedule(root, data) {
     var needEl = root.querySelector("[data-schedule-need]");
     var photoEl = root.querySelector("[data-schedule-photo]");
+    var consent = root.querySelector("[data-schedule-consent-check]");
+    var gated = root.querySelector("[data-schedule-gated]");
+    var deleteBtn = root.querySelector("[data-schedule-delete]");
+    var modeBtns = root.querySelectorAll("[data-schedule-mode]");
+    var manualInputs = root.querySelectorAll(
+      "[data-schedule-free-day], [data-schedule-free-from], [data-schedule-free-to]"
+    );
+
     function refresh() {
       renderSchedule(root, data);
+    }
+
+    function applyConsent() {
+      var ok = Boolean(consent && consent.checked);
+      if (gated) gated.hidden = !ok;
+      if (ok) refresh();
+      else if (root.querySelector("[data-schedule-results]")) {
+        root.querySelector("[data-schedule-results]").innerHTML = "";
+      }
+    }
+
+    if (consent) {
+      consent.addEventListener("change", applyConsent);
+    }
+    for (var m = 0; m < modeBtns.length; m++) {
+      modeBtns[m].addEventListener("click", function (event) {
+        var btn = event.currentTarget;
+        setScheduleMode(root, btn.getAttribute("data-schedule-mode"));
+        refresh();
+      });
     }
     if (needEl) {
       needEl.addEventListener("input", refresh);
       needEl.addEventListener("change", refresh);
     }
     if (photoEl) {
-      photoEl.addEventListener("change", refresh);
+      photoEl.addEventListener("change", function () {
+        var state = readScheduleState();
+        state.hasPhoto = Boolean(photoEl.files && photoEl.files.length > 0);
+        state.mode = "photo";
+        writeScheduleState(state);
+        refresh();
+      });
     }
-    refresh();
+    for (var i = 0; i < manualInputs.length; i++) {
+      manualInputs[i].addEventListener("change", function () {
+        var state = readScheduleState();
+        state.mode = "manual";
+        state.manual = readManualFreeTimes(root);
+        writeScheduleState(state);
+        refresh();
+      });
+    }
+    if (deleteBtn) {
+      deleteBtn.addEventListener("click", function () {
+        clearScheduleState();
+        if (photoEl) photoEl.value = "";
+        var day = root.querySelector("[data-schedule-free-day]");
+        var from = root.querySelector("[data-schedule-free-from]");
+        var to = root.querySelector("[data-schedule-free-to]");
+        if (day) day.value = "";
+        if (from) from.value = "";
+        if (to) to.value = "";
+        setScheduleMode(root, "photo");
+        refresh();
+      });
+    }
+
+    var state = readScheduleState();
+    setScheduleMode(root, state.mode || "photo");
+    applyConsent();
   }
 
   function classNames(data) {
@@ -741,19 +1158,25 @@
       };
     }
 
-    var list = appendList.concat(
-      sessions.filter(function (s) {
-        return s && !s.scheduleSample;
-      })
+    var list = upcomingSessions(
+      appendList.concat(
+        sessions.filter(function (s) {
+          return s && !s.scheduleSample;
+        })
+      ),
+      data
     );
 
     return { heading: "Recently made", sessions: list.slice(0, 5) };
   }
 
   function allSessionsList(data) {
-    return allSessions(data).filter(function (session) {
-      return session && String(session.course || "").trim();
-    });
+    return upcomingSessions(
+      allSessions(data).filter(function (session) {
+        return session && String(session.course || "").trim();
+      }),
+      data
+    );
   }
 
   var ASK_SUBJECT_ALIASES = [
@@ -798,7 +1221,15 @@
     var mentioned = names.filter(function (name) {
       return askMentionsClass(askText, name);
     });
-    var pool = allSessionsList(data);
+    var pool = upcomingSessions(allSessions(data), data).filter(function (
+      session
+    ) {
+      return (
+        session &&
+        String(session.course || "").trim() &&
+        sessionInMyClasses(session, data)
+      );
+    });
     if (mentioned.length > 0) {
       pool = pool.filter(function (session) {
         return mentioned.indexOf(String(session.course || "").trim()) !== -1;
@@ -886,7 +1317,7 @@
     var pool = q
       ? sessionsForClasses(data, matchedNames)
       : allSessions(data);
-    var sessions = applyFilters(pool, params);
+    var sessions = discoverySessions(applyFilters(pool, params), data);
 
     if (sessions.length === 0) {
       return {
@@ -971,6 +1402,15 @@
     );
   }
 
+  function updatedAtHtml(session) {
+    if (!session || !session.updatedAt) return "";
+    return (
+      '<p class="session-updated">Last updated ' +
+      escapeHtml(session.updatedAt) +
+      "</p>"
+    );
+  }
+
   function sessionDetailHtml(session) {
     if (!session || !String(session.course || "").trim()) return "";
     var kindClass =
@@ -978,6 +1418,7 @@
         ? "session-card__chip--student-run"
         : "session-card__chip--official";
     var topic = topicHtml(session);
+    var title = sessionDisplayName(session);
     var format =
       session.kind === "Official" &&
       (session.format === "Overview" || session.format === "Drop-in")
@@ -991,11 +1432,16 @@
           escapeHtml(session.makerEmail) +
           "</p>"
         : "";
+    var subject =
+      title && title !== String(session.course || "").trim()
+        ? '<p class="session-detail__subject">' + escapeHtml(title) + "</p>"
+        : "";
     return (
       '<div class="session-detail">' +
       '<h1 class="page-title session-detail__title">' +
       escapeHtml(session.course) +
       "</h1>" +
+      subject +
       '<span class="session-card__chip ' +
       kindClass +
       '">' +
@@ -1010,17 +1456,24 @@
       "</p>" +
       topic +
       maker +
+      updatedAtHtml(session) +
       "</div>"
     );
   }
 
-  function cardHtml(session, params, statusLabel) {
+  function cardHtml(session, params, statusLabel, whyLine, opts) {
     if (!session || !String(session.course || "").trim()) return "";
+    opts = opts || {};
     var kindClass =
       session.kind === "Student-run"
         ? "session-card__chip--student-run"
         : "session-card__chip--official";
     var topic = topicHtml(session);
+    var title = sessionDisplayName(session);
+    var subject =
+      title && title !== String(session.course || "").trim()
+        ? '<p class="session-card__subject">' + escapeHtml(title) + "</p>"
+        : "";
     var format =
       session.kind === "Official" &&
       (session.format === "Overview" || session.format === "Drop-in")
@@ -1028,13 +1481,20 @@
           escapeHtml(session.format) +
           "</span>"
         : "";
+    var clashLine = opts.clash
+      ? '<p class="session-card__clash">' + escapeHtml(SCHEDULE_CLASH_LINE) + "</p>"
+      : "";
     return (
-      '<a class="session-card" href="' +
+      '<article class="session-card' +
+      (opts.clash ? " session-card--clash" : "") +
+      '">' +
+      '<a class="session-card__link" href="' +
       sessionHref(session, params || new URLSearchParams()) +
       '">' +
       '<h2 class="session-card__title">' +
       escapeHtml(session.course) +
       "</h2>" +
+      subject +
       '<span class="session-card__chip ' +
       kindClass +
       '">' +
@@ -1044,6 +1504,10 @@
       (statusLabel
         ? '<p class="session-card__status">' + escapeHtml(statusLabel) + "</p>"
         : "") +
+      clashLine +
+      (whyLine
+        ? '<p class="session-card__why">' + escapeHtml(whyLine) + "</p>"
+        : "") +
       '<p class="session-card__when">' +
       escapeHtml(session.when) +
       "</p>" +
@@ -1051,7 +1515,9 @@
       escapeHtml(session.where) +
       "</p>" +
       topic +
-      "</a>"
+      updatedAtHtml(session) +
+      "</a>" +
+      "</article>"
     );
   }
 
@@ -1076,6 +1542,8 @@
     }
     return field + '<button type="button" class="btn" data-rsvp-add>RSVP</button>';
   }
+
+  var REPORT_AFTER_START = "Report available after the session starts";
 
   function escapeHtml(value) {
     return String(value)
@@ -1350,6 +1818,13 @@
     }
   }
 
+  function showToast(root, message) {
+    var toast = root.querySelector("[data-toast]");
+    if (!toast) return;
+    toast.hidden = false;
+    toast.textContent = message || "";
+  }
+
   function renderSession(root, data) {
     var mount = root.querySelector("[data-session]");
     var rsvpMount = root.querySelector("[data-rsvp]");
@@ -1392,7 +1867,9 @@
     var list = root.querySelector("[data-confirm-list]");
     if (!list) return;
     list.innerHTML =
-      "<div><dt>Name</dt><dd>" +
+      "<div><dt>Session name</dt><dd>" +
+      escapeHtml(fields.name || "") +
+      "</dd></div><div><dt>Class</dt><dd>" +
       escapeHtml(fields.course) +
       "</dd></div><div><dt>When</dt><dd>" +
       escapeHtml(fields.when) +
@@ -1403,6 +1880,97 @@
       "</dd></div><div><dt>Session maker</dt><dd>" +
       escapeHtml(email || "") +
       "</dd></div>";
+  }
+
+  function attendedRowHtml(session, data) {
+    if (!session || !String(session.course || "").trim()) return "";
+    var label = rsvpStatusLabel(session, data) || "Attended";
+    var reported = hasReport(session.id);
+    var actions;
+    if (reported) {
+      actions = '<p class="report-status">Report submitted</p>';
+    } else if (canReportSession(session, data)) {
+      actions =
+        '<button type="button" class="btn btn-secondary" data-attended-report="' +
+        escapeHtml(session.id) +
+        '">Report</button>';
+    } else {
+      actions =
+        '<p class="report-status">' + escapeHtml(REPORT_AFTER_START) + "</p>";
+    }
+    return (
+      '<article class="attended-row" data-attended-id="' +
+      escapeHtml(session.id) +
+      '">' +
+      '<div class="attended-row__body">' +
+      '<h2 class="attended-row__title">' +
+      escapeHtml(session.course) +
+      "</h2>" +
+      (sessionDisplayName(session) !== String(session.course || "").trim()
+        ? '<p class="attended-row__subject">' +
+          escapeHtml(sessionDisplayName(session)) +
+          "</p>"
+        : "") +
+      '<p class="session-card__status">' +
+      escapeHtml(label) +
+      "</p>" +
+      '<p class="session-card__when">' +
+      escapeHtml(session.when) +
+      "</p>" +
+      '<p class="session-card__where">' +
+      escapeHtml(session.where) +
+      "</p>" +
+      updatedAtHtml(session) +
+      "</div>" +
+      '<div class="attended-row__actions">' +
+      '<a class="btn btn-secondary" href="' +
+      sessionHref(session, new URLSearchParams()) +
+      '">Open</a>' +
+      actions +
+      "</div>" +
+      "</article>"
+    );
+  }
+
+  function renderAttended(root, data) {
+    var mount = root.querySelector("[data-attended-list]");
+    if (!mount) return;
+    var ids = getRsvpIds();
+    if (ids.length === 0) {
+      mount.innerHTML =
+        '<p class="schedule-message">No attended sessions yet. RSVP from a Session page, then return here to report if needed.</p>' +
+        '<p class="schedule-search-note"><a href="search.html">Find a session on Search</a></p>';
+      return;
+    }
+    var rows = ids
+      .map(function (id) {
+        return findSessionById(data, id);
+      })
+      .filter(Boolean)
+      .map(function (session) {
+        return attendedRowHtml(session, data);
+      });
+    mount.innerHTML =
+      (rows.length
+        ? rows.join("")
+        : '<p class="schedule-message">No attended sessions yet.</p>') +
+      '<p class="schedule-search-note"><a href="search.html">Back to Search</a></p>';
+
+    var buttons = mount.querySelectorAll("[data-attended-report]");
+    for (var i = 0; i < buttons.length; i++) {
+      buttons[i].addEventListener("click", function (event) {
+        var id = event.currentTarget.getAttribute("data-attended-report");
+        var session = findSessionById(data, id);
+        if (!canReportSession(session, data)) return;
+        var ok = global.confirm(
+          "Report this Session for honor-code or safety concerns?"
+        );
+        if (!ok) return;
+        addReport(id);
+        showToast(root, "Report submitted");
+        renderAttended(root, data);
+      });
+    }
   }
 
   function bindPublish(root, data) {
@@ -1477,6 +2045,8 @@
       renderPublishedList(doc, data);
     } else if (page === "schedule") {
       bindSchedule(doc, data);
+    } else if (page === "attended") {
+      renderAttended(doc, data);
     }
   }
 
@@ -1505,6 +2075,9 @@
     getRsvpQuestion: getRsvpQuestion,
     setRsvpQuestion: setRsvpQuestion,
     isSessionOver: isSessionOver,
+    isSessionStarted: isSessionStarted,
+    canReportSession: canReportSession,
+    REPORT_AFTER_START: REPORT_AFTER_START,
     rsvpStatusLabel: rsvpStatusLabel,
     rsvpControlsHtml: rsvpControlsHtml,
     parseEndpoint: parseEndpoint,
@@ -1518,8 +2091,24 @@
     scheduleView: scheduleView,
     renderSchedule: renderSchedule,
     SCHEDULE_PHOTO_NOTE: SCHEDULE_PHOTO_NOTE,
+    SCHEDULE_MANUAL_NOTE: SCHEDULE_MANUAL_NOTE,
     SCHEDULE_NEEDS_DAY: SCHEDULE_NEEDS_DAY,
     SCHEDULE_NEEDS_PHOTO: SCHEDULE_NEEDS_PHOTO,
+    SCHEDULE_NO_MATCH: SCHEDULE_NO_MATCH,
+    SCHEDULE_CLASH_LINE: SCHEDULE_CLASH_LINE,
+    DEMO_FREEBUSY: DEMO_FREEBUSY,
+    scheduleWhyLine: scheduleWhyLine,
+    scheduleWindows: scheduleWindows,
+    freebusyHtml: freebusyHtml,
+    sessionOverlapsBusy: sessionOverlapsBusy,
+    myClasses: myClasses,
+    sessionInMyClasses: sessionInMyClasses,
+    upcomingSessions: upcomingSessions,
+    discoverySessions: discoverySessions,
+    addReport: addReport,
+    hasReport: hasReport,
+    clearScheduleState: clearScheduleState,
+    readScheduleState: readScheduleState,
     classNames: classNames,
     matchingClassNames: matchingClassNames,
     sessionsForClasses: sessionsForClasses,
@@ -1535,6 +2124,9 @@
     backHref: backHref,
     sessionDetailHtml: sessionDetailHtml,
     cardHtml: cardHtml,
+    sessionDisplayName: sessionDisplayName,
+    attendedRowHtml: attendedRowHtml,
+    renderAttended: renderAttended,
     paintEmail: paintEmail,
     renderSearch: renderSearch,
     renderSession: renderSession,

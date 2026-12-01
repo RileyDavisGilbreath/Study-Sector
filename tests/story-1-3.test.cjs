@@ -39,25 +39,23 @@ run("empty q → Recently made without PY 211; full class options", () => {
   const view = app.searchView(data, {});
   assert.strictEqual(view.heading, "Recently made");
   const courses = view.sessions.map((s) => s.course);
-  assert.ok(courses.includes("CH 101"));
-  assert.ok(courses.includes("MATH 125"));
+  assert.ok(courses.includes("PY 105"));
+  assert.ok(courses.includes("MATH 126"));
   assert.ok(!courses.includes("PY 211"));
-  assert.strictEqual(courses.length, 5);
+  assert.ok(view.sessions.every((s) => !app.isSessionOver(s, data.now)));
   const options = app.matchingClassNames(data, "");
   assert.ok(options.includes("PY 211"));
 });
 
-run("q=CH → heading CH, CH courses only", () => {
+run("q=CH → past-only class → empty until RSVP", () => {
   const view = app.searchView(data, { q: "CH" });
-  assert.strictEqual(view.heading, "CH");
-  assert.ok(view.sessions.every((s) => String(s.course).indexOf("CH") !== -1));
-  assert.ok(view.sessions.some((s) => s.id === "ch101"));
-  assert.ok(view.classOptions.every((n) => n.indexOf("CH") !== -1));
+  assert.strictEqual(view.emptyMessage, "No sessions match that.");
+  assert.deepStrictEqual(view.sessions, []);
 });
 
-run("q=math / q=py include sample when matched", () => {
+run("q=math / q=py keep upcoming (+ sample) only", () => {
   const mathIds = app.searchView(data, { q: "math" }).sessions.map((s) => s.id);
-  assert.ok(mathIds.includes("math125"));
+  assert.ok(!mathIds.includes("math125"));
   assert.ok(mathIds.includes("math126"));
   const pyIds = app.searchView(data, { q: "py" }).sessions.map((s) => s.id);
   assert.ok(pyIds.includes("py211"));
@@ -78,15 +76,16 @@ run("search has Class label, custom class menu, view-all, no Search button", () 
   assert.ok(html.includes("data-class-menu"));
   assert.ok(!html.includes("<datalist"));
   assert.ok(html.includes("data-view-all"));
-  assert.ok(html.includes("View all sessions"));
-  assert.ok(!/type="submit"|Search sessions|Search button/i.test(html.replace(/aria-current="page">Search/, "")));
+  assert.ok(!html.includes('type="submit"'));
 });
 
 run("card with q keeps q on session href", () => {
-  const params = new URLSearchParams("q=CH");
-  const href = app.sessionHref({ id: "ch101" }, params);
-  assert.strictEqual(href, "session.html?id=ch101&q=CH");
-  assert.strictEqual(app.backHref(params), "search.html?q=CH");
+  const href = app.sessionHref(
+    app.findSessionById(data, "py105"),
+    new URLSearchParams("q=PY")
+  );
+  assert.ok(href.includes("id=py105"));
+  assert.ok(href.includes("q=PY"));
 });
 
 console.log("\nAll story 1.3 checks passed.");

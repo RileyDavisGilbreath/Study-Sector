@@ -68,7 +68,7 @@ run("RSVP / cancel / no dupes; Attended vs You're going", () => {
   assert.deepStrictEqual(app.getRsvpIds(), ["py211", "ch101"]);
   assert.strictEqual(
     app.rsvpStatusLabel(app.findSessionById(data, "py211"), data),
-    "You're going"
+    "In progress"
   );
   app.removeRsvp("ch101");
   assert.deepStrictEqual(app.getRsvpIds(), ["py211"]);
@@ -88,7 +88,7 @@ run("Search Attended list newest first with labels", () => {
   );
   const pyCard = app.cardHtml(view.sessions[0], new URLSearchParams(), app.rsvpStatusLabel(view.sessions[0], data));
   const chCard = app.cardHtml(view.sessions[1], new URLSearchParams(), app.rsvpStatusLabel(view.sessions[1], data));
-  assert.ok(pyCard.includes("You're going"));
+  assert.ok(pyCard.includes("In progress"));
   assert.ok(chCard.includes("Attended"));
 });
 
@@ -110,7 +110,9 @@ run("cancel all → Recently made, no status words", () => {
   const view = app.searchView(data, {});
   assert.strictEqual(view.heading, "Recently made");
   const card = app.cardHtml(view.sessions[0], new URLSearchParams(), app.rsvpStatusLabel(view.sessions[0], data));
-  assert.ok(!card.includes("Attended") && !card.includes("You're going"));
+  assert.ok(!card.includes("Attended"));
+  assert.ok(!card.includes("You're going"));
+  assert.ok(!card.includes("In progress"));
 });
 
 console.log("\nAll story 2 RSVP checks passed.");

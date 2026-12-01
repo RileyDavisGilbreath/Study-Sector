@@ -50,23 +50,21 @@ run("ask bar exists on search.html", () => {
   assert.ok(html.includes("Ask Study Sector"));
 });
 
-run("ask: chemistry before Thursday keeps CH 101", () => {
+run("ask: chemistry before Thursday → past CH filtered out", () => {
   const view = app.searchView(data, {
     ask: "chemistry before Thursday 6:00 PM",
   });
-  assert.strictEqual(view.heading, "chemistry before Thursday 6:00 PM");
-  assert.ok(view.sessions.some((s) => s.course === "CH 101"));
-  assert.ok(
-    view.sessions.every(
-      (s) => String(s.course).toUpperCase().indexOf("CH") === 0
-    )
-  );
+  assert.strictEqual(view.emptyMessage, "No sessions match that.");
 });
 
-run("ask: after Wed 8:00 PM keeps PY 211", () => {
+run("ask: after Wed 8:00 PM keeps PY 211 on my-classes only", () => {
   const view = app.searchView(data, { ask: "after Wed 8:00 PM" });
   assert.ok(view.sessions.some((s) => s.course === "PY 211"));
   assert.ok(!view.sessions.some((s) => s.course === "CH 101"));
+  assert.ok(
+    view.sessions.every((s) => data.classes.includes(String(s.course).trim()))
+  );
+  assert.ok(!view.sessions.some((s) => s.course === "EN 101"));
 });
 
 run("ask param survives filterQueryString", () => {

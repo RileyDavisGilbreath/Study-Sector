@@ -19,13 +19,18 @@
         <a href="search.html">Search</a>
         <a href="publish.html">Publish</a>
         <a href="schedule.html">Schedule</a>
+        <a href="attended.html">Attended</a>
       </nav>
-      <div class="top-bar__email" data-email></div>
+      <div class="top-bar__identity">
+        <div class="top-bar__email" data-email></div>
+        <p class="top-bar__signed-in">Signed in with Crimson email</p>
+      </div>
     </header>
     <main class="session-page">
       <p><a class="back-link" data-back href="search.html">Back</a></p>
       <div data-session></div>
       <div class="rsvp-panel" data-rsvp></div>
+      <p class="toast" data-toast hidden></p>
     </main>
     <script src="seed.js"></script>
     <script src="app.js"></script>

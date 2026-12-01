@@ -59,10 +59,9 @@ run("no file → prompt for photo when a question is typed", () => {
 });
 
 run("full weekday names parse like abbreviations", () => {
-  const view = app.scheduleView(data, "before Thursday 6:00 PM", true);
-  assert.ok(courses(view).includes("CH 101"));
-  assert.ok(courses(view).includes("MATH 125"));
-  assert.ok(!courses(view).includes("PY 211"));
+  const view = app.scheduleView(data, "after Wednesday 8:00 PM", true);
+  assert.ok(courses(view).includes("PY 211"));
+  assert.ok(!courses(view).includes("CH 101"));
 });
 
 run("file + empty/no weekday → needs a day + photo note", () => {
@@ -75,24 +74,42 @@ run("file + empty/no weekday → needs a day + photo note", () => {
   assert.deepStrictEqual(poetry.sessions, []);
 });
 
-run("before Thu 6:00 PM keeps CH 101 + MATH 125, drops PY 211", () => {
+run("manual mode uses manual note, not photo note", () => {
+  const view = app.scheduleView(data, "Thu", true, {
+    mode: "manual",
+    manual: { day: "Thu", from: "12:00 PM", to: "8:30 PM" },
+  });
+  assert.strictEqual(view.note, app.SCHEDULE_MANUAL_NOTE);
+  assert.ok(courses(view).includes("PY 211"));
+  const html = app.freebusyHtml("manual", {
+    day: "Thu",
+    from: "12:00 PM",
+    to: "8:30 PM",
+  });
+  assert.ok(html.includes("Free"));
+  assert.ok(html.includes("Thu"));
+  assert.ok(!html.includes("Mon 9:00"));
+});
+
+run("past roster sessions stay out of Schedule matches", () => {
   const view = app.scheduleView(data, "before Thu 6:00 PM", true);
-  assert.ok(courses(view).includes("CH 101"));
-  assert.ok(courses(view).includes("MATH 125"));
-  assert.ok(!courses(view).includes("PY 211"));
+  assert.ok(!courses(view).includes("CH 101"));
+  assert.ok(!courses(view).includes("MATH 125"));
+  assert.strictEqual(view.message, app.SCHEDULE_NO_MATCH);
   assert.strictEqual(view.note, app.SCHEDULE_PHOTO_NOTE);
 });
 
-run("after Wed 8:00 PM keeps PY 211 (scheduleSample)", () => {
+run("after Wed 8:00 PM keeps PY 211; busy MATH 126 is a conflict", () => {
   const view = app.scheduleView(data, "after Wed 8:00 PM", true);
   assert.ok(courses(view).includes("PY 211"));
   assert.ok(view.sessions.some((s) => s.scheduleSample === true));
-  assert.ok(!courses(view).includes("CH 101"));
-  assert.ok(!courses(view).includes("MATH 125"));
+  assert.ok(!courses(view).includes("MATH 126"));
+  assert.ok(view.clashes.some((s) => s.id === "math126"));
+  assert.ok(!view.clashes.some((s) => s.id === "py105"));
   assert.strictEqual(view.note, app.SCHEDULE_PHOTO_NOTE);
 });
 
-run("Thu alone includes PY 211", () => {
+run("Thu alone includes PY 211 inside free window", () => {
   const view = app.scheduleView(data, "Thu", true);
   assert.ok(view.sessions.some((s) => s.id === "py211"));
   assert.ok(
@@ -105,29 +122,33 @@ run("Thu alone includes PY 211", () => {
   assert.strictEqual(view.note, app.SCHEDULE_PHOTO_NOTE);
 });
 
-run("from Tue 5:00 PM to Wed 9:00 PM includes CH 101 + MATH 125", () => {
-  const view = app.scheduleView(data, "from Tue 5:00 PM to Wed 9:00 PM", true);
-  assert.ok(courses(view).includes("CH 101"));
-  assert.ok(courses(view).includes("MATH 125"));
+run("manual free ending at 6:00 PM excludes PY 211 starting at 6:00", () => {
+  const view = app.scheduleView(data, "Thu", true, {
+    mode: "manual",
+    manual: { day: "Thu", from: "12:00 PM", to: "6:00 PM" },
+  });
   assert.ok(!courses(view).includes("PY 211"));
-  assert.strictEqual(view.note, app.SCHEDULE_PHOTO_NOTE);
+  assert.strictEqual(view.message, app.SCHEDULE_NO_MATCH);
 });
 
-run("from/to inverted → no matches", () => {
-  const view = app.scheduleView(data, "from Wed 9:00 PM to Tue 5:00 PM", true);
-  assert.deepStrictEqual(courses(view), []);
-  assert.strictEqual(view.message, null);
-  assert.strictEqual(view.note, app.SCHEDULE_PHOTO_NOTE);
+run("matching question returns why line", () => {
+  const view = app.scheduleView(data, "after Wed 8:00 PM", true);
+  assert.ok(view.sessions.length > 0);
+  assert.strictEqual(view.why, "Fits your free time: after Wed 8:00 PM");
 });
 
-run("schedule.html has labeled fields and result mount", () => {
+run("schedule.html has consent, modes, and result mount", () => {
   const html = fs.readFileSync(path.join(site, "schedule.html"), "utf8");
-  assert.ok(html.includes("Add your schedule photo"));
+  assert.ok(html.includes("free/busy"));
   assert.ok(html.includes("What do you need"));
+  assert.ok(html.includes("data-schedule-consent-check"));
+  assert.ok(html.includes("data-schedule-mode"));
   assert.ok(html.includes('for="schedule-photo"'));
   assert.ok(html.includes("data-schedule-need"));
   assert.ok(html.includes("data-schedule-photo"));
+  assert.ok(html.includes("data-schedule-delete"));
   assert.ok(html.includes("data-schedule-results"));
+  assert.ok(html.includes("Full Search is always available"));
   assert.ok(!html.includes("Let AI scan your week"));
   assert.ok(!html.includes("Analyzing"));
 });

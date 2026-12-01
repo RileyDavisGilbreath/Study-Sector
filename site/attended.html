@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Study Sector — Attended</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body data-page="attended">
+    <header class="top-bar">
+      <a class="top-bar__brand" href="index.html">Study Sector</a>
+      <nav class="top-bar__nav" aria-label="Primary">
+        <a href="search.html">Search</a>
+        <a href="publish.html">Publish</a>
+        <a href="schedule.html">Schedule</a>
+        <a href="attended.html" aria-current="page">Attended</a>
+      </nav>
+      <div class="top-bar__identity">
+        <div class="top-bar__email" data-email></div>
+        <p class="top-bar__signed-in">Signed in with Crimson email</p>
+      </div>
+    </header>
+    <main>
+      <h1 class="page-title">Attended</h1>
+      <p class="lede">
+        Sessions you RSVP’d to. After a Session starts, you can report it here if
+        it broke the honor code or felt unsafe.
+      </p>
+      <div data-attended-list></div>
+      <p class="toast" data-toast hidden></p>
+    </main>
+    <script src="seed.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

@@ -39,12 +39,12 @@ run("seed email and catalog with en-dash when", () => {
   assert.strictEqual(data.now, "Thu 7:00 PM");
   assert.ok(data.sessions.length >= 12, "catalog should feel full");
   assert.strictEqual(data.sessions[0].id, "ch101");
-  assert.strictEqual(data.sessions[0].when, "Tue 5:00–8:00 PM");
+  assert.strictEqual(data.sessions[0].when, "Tue, Nov 17th, 5:00–8:00 PM");
   assert.ok(data.sessions[0].when.includes("\u2013"));
   assert.strictEqual(data.sessions[0].format, "Overview");
   assert.strictEqual(data.sessions[0].makerEmail, "");
   assert.strictEqual(data.sessions[1].id, "math125");
-  assert.strictEqual(data.sessions[1].when, "Wed 7:00–8:30 PM");
+  assert.strictEqual(data.sessions[1].when, "Wed, Nov 18th, 7:00–8:30 PM");
   assert.strictEqual(data.sessions[1].makerEmail, "alex@crimson.ua.edu");
   assert.strictEqual(data.sessions[2].id, "py211");
   assert.strictEqual(data.sessions[2].scheduleSample, true);
@@ -53,14 +53,15 @@ run("seed email and catalog with en-dash when", () => {
   assert.strictEqual(data.sessions.filter((s) => s.scheduleSample).length, 1);
 });
 
-run("matrix: First load Search / Recently made excludes sample", () => {
+run("matrix: First load Search / Recently made excludes sample and past", () => {
   const result = app.recommendationSessions(data, [], [], {});
   assert.strictEqual(result.heading, "Recently made");
   const courses = result.sessions.map((s) => s.course);
-  assert.ok(courses.includes("CH 101"));
-  assert.ok(courses.includes("MATH 125"));
-  assert.strictEqual(result.sessions.length, 5);
+  assert.ok(courses.includes("PY 105"));
+  assert.ok(courses.includes("MATH 126"));
+  assert.ok(result.sessions.every((s) => !app.isSessionOver(s, data.now)));
   assert.ok(!result.sessions.some((s) => s.id === "py211"));
+  assert.ok(!courses.includes("CH 101"));
 });
 
 run("matrix: Schedule sample excluded", () => {
@@ -69,22 +70,22 @@ run("matrix: Schedule sample excluded", () => {
   assert.ok(!result.sessions.some((s) => s.scheduleSample));
 });
 
-run("view=all lists every session including schedule sample", () => {
+run("view=all lists upcoming sessions including schedule sample", () => {
   const view = app.searchView(data, { view: "all" });
   assert.strictEqual(view.heading, "All sessions");
-  assert.strictEqual(view.sessions.length, data.sessions.length);
-  assert.ok(view.sessions.some((s) => s.course === "CH 101"));
+  assert.ok(view.sessions.every((s) => !app.isSessionOver(s, data.now)));
   assert.ok(view.sessions.some((s) => s.course === "MIS 200"));
   assert.ok(view.sessions.some((s) => s.scheduleSample === true));
+  assert.ok(!view.sessions.some((s) => s.course === "CH 101"));
 });
 
 run("matrix: Card content exact fixture copy + blank course skipped", () => {
   const result = app.recommendationSessions(data, [], [], {});
-  const ch = result.sessions[0];
-  const math = result.sessions[1];
+  const ch = app.findSessionById(data, "ch101");
+  const math = app.findSessionById(data, "math125");
   assert.strictEqual(ch.course, "CH 101");
   assert.strictEqual(ch.kind, "Official");
-  assert.strictEqual(ch.when, "Tue 5:00–8:00 PM");
+  assert.strictEqual(ch.when, "Tue, Nov 17th, 5:00–8:00 PM");
   assert.strictEqual(ch.where, "Lloyd 335");
   assert.strictEqual(
     ch.topicOutline,
@@ -92,7 +93,7 @@ run("matrix: Card content exact fixture copy + blank course skipped", () => {
   );
   assert.strictEqual(math.course, "MATH 125");
   assert.strictEqual(math.kind, "Student-run");
-  assert.strictEqual(math.when, "Wed 7:00–8:30 PM");
+  assert.strictEqual(math.when, "Wed, Nov 18th, 7:00–8:30 PM");
   assert.strictEqual(math.where, "Gorgas 205");
   assert.strictEqual(
     math.topicOutline,
@@ -102,7 +103,7 @@ run("matrix: Card content exact fixture copy + blank course skipped", () => {
   const html = app.cardHtml(ch);
   assert.ok(html.includes("CH 101"));
   assert.ok(html.includes("Official"));
-  assert.ok(html.includes("Tue 5:00–8:00 PM"));
+  assert.ok(html.includes("Tue, Nov 17th, 5:00–8:00 PM"));
   assert.ok(html.includes('href="session.html?id=ch101"'));
   assert.strictEqual(app.cardHtml({ id: "x", course: "   ", kind: "Official" }), "");
 });
@@ -168,18 +169,16 @@ run("append missing treated as [] and prepended when present", () => {
       id: "mis430",
       kind: "Student-run",
       course: "MIS 430",
-      when: "Thu 4:00–5:00 PM",
+      when: "Fri 4:00–5:00 PM",
       where: "Gorgas 101",
       topicOutline: "x",
       scheduleSample: false,
     },
   ];
   const result = app.recommendationSessions(data, appended, [], {});
-  assert.deepStrictEqual(
-    result.sessions.map((s) => s.course),
-    ["MIS 430", "CH 101", "MATH 125", "EN 101", "CS 100"]
-  );
-  assert.strictEqual(result.sessions.length, 5);
+  assert.strictEqual(result.sessions[0].course, "MIS 430");
+  assert.ok(result.sessions.every((s) => !app.isSessionOver(s, data.now)));
+  assert.ok(result.sessions.length <= 5);
 });
 
 run("renderSearch paints Recently made into mount (no active params)", () => {
@@ -197,8 +196,8 @@ run("renderSearch paints Recently made into mount (no active params)", () => {
     global.location = prev;
   }
   assert.ok(mount.innerHTML.includes("Recently made"));
-  assert.ok(mount.innerHTML.includes("CH 101"));
-  assert.ok(mount.innerHTML.includes("MATH 125"));
+  assert.ok(mount.innerHTML.includes("PY 105"));
+  assert.ok(mount.innerHTML.includes("MATH 126"));
   assert.ok(!mount.innerHTML.includes("PY 211"));
 });
 

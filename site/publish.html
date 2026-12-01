@@ -19,15 +19,24 @@
         <a href="search.html">Search</a>
         <a href="publish.html" aria-current="page">Publish</a>
         <a href="schedule.html">Schedule</a>
+        <a href="attended.html">Attended</a>
       </nav>
-      <div class="top-bar__email" data-email></div>
+      <div class="top-bar__identity">
+        <div class="top-bar__email" data-email></div>
+        <p class="top-bar__signed-in">Signed in with Crimson email</p>
+      </div>
     </header>
     <main>
       <h1 class="page-title">Publish</h1>
       <form class="stack" data-publish-form action="#" method="get">
         <div class="field">
-          <label for="publish-name">Name</label>
-          <input id="publish-name" name="name" type="text" autocomplete="off" data-publish-name />
+          <label for="publish-title">Session name</label>
+          <input id="publish-title" name="title" type="text" autocomplete="off" data-publish-title />
+          <p class="field-error" data-error-title hidden></p>
+        </div>
+        <div class="field">
+          <label for="publish-name">Class</label>
+          <input id="publish-name" name="name" type="text" autocomplete="off" data-publish-name placeholder="e.g. MIS 430" />
           <p class="field-error" data-error-name hidden></p>
         </div>
         <div class="field">
@@ -116,6 +125,14 @@
           <textarea id="publish-topic" name="topicOutline" rows="3" data-publish-topic></textarea>
         </div>
         <p class="maker">Session maker <span data-email></span></p>
+        <label class="check-row">
+          <input type="checkbox" data-publish-honor />
+          <span>I agree this Session follows the UA honor code — no graded answers or old exams.</span>
+        </label>
+        <p class="field-error" data-error-honor hidden></p>
+        <p class="field-hint">
+          After you publish, confirm the listing the day before it meets.
+        </p>
         <button class="btn" type="submit" data-publish-submit>Publish session</button>
       </form>
       <section class="published-section" aria-labelledby="published-heading">
@@ -127,6 +144,9 @@
     <dialog class="confirm-dialog" data-publish-dialog>
       <h2 class="page-title">Look right?</h2>
       <dl class="confirm-list" data-confirm-list></dl>
+      <p class="field-hint" data-host-reminder>
+        Reminder: confirm this Session the day before so classmates don’t show up to a moved or cancelled meeting.
+      </p>
       <div class="confirm-actions">
         <button type="button" class="btn" data-confirm>Confirm</button>
         <button type="button" class="btn btn-secondary" data-cancel>Cancel</button>

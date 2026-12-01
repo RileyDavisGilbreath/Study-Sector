@@ -19,39 +19,140 @@
         <a href="search.html">Search</a>
         <a href="publish.html">Publish</a>
         <a href="schedule.html" aria-current="page">Schedule</a>
+        <a href="attended.html">Attended</a>
       </nav>
-      <div class="top-bar__email" data-email></div>
+      <div class="top-bar__identity">
+        <div class="top-bar__email" data-email></div>
+        <p class="top-bar__signed-in">Signed in with Crimson email</p>
+      </div>
     </header>
     <main>
       <h1 class="page-title">Schedule</h1>
-      <p class="lede">Add your schedule photo</p>
-      <form class="stack" data-schedule-form action="#" method="get" onsubmit="return false;">
-        <div class="field">
-          <label for="schedule-need">What do you need</label>
-          <textarea
-            id="schedule-need"
-            name="need"
-            rows="3"
-            data-schedule-need
-            placeholder="e.g. before Thu 6:00 PM"
-          ></textarea>
-          <p class="field-hint">
-            Pick a schedule photo first, then ask with a day — like
-            <code>before Thu 6:00 PM</code> or <code>Thursday</code>.
-          </p>
+      <p class="lede">
+        Only free/busy time blocks are used — no CWID, name, or class locations.
+      </p>
+
+      <aside class="consent-block" data-schedule-consent>
+        <p>
+          Before you continue: Study Sector uses free and busy blocks only. It does
+          not keep your CWID, your name from the photo, or where your classes meet.
+        </p>
+        <label class="check-row">
+          <input type="checkbox" data-schedule-consent-check />
+          <span>I understand and want to continue</span>
+        </label>
+      </aside>
+
+      <div class="schedule-gated" data-schedule-gated hidden>
+        <div class="mode-toggle" role="group" aria-label="How to share free time">
+          <button type="button" class="mode-toggle__btn" data-schedule-mode="photo" aria-pressed="true">
+            Upload photo
+          </button>
+          <button type="button" class="mode-toggle__btn" data-schedule-mode="manual" aria-pressed="false">
+            Enter free times
+          </button>
         </div>
-        <div class="field">
-          <label for="schedule-photo">Schedule photo</label>
-          <input
-            id="schedule-photo"
-            name="photo"
-            type="file"
-            accept="image/*"
-            data-schedule-photo
-          />
+
+        <form class="stack" data-schedule-form action="#" method="get" onsubmit="return false;">
+          <div class="field">
+            <label for="schedule-need">What do you need</label>
+            <textarea
+              id="schedule-need"
+              name="need"
+              rows="3"
+              data-schedule-need
+              placeholder="e.g. before Thu 6:00 PM"
+            ></textarea>
+            <p class="field-hint">
+              Ask with a day — like <code>before Thu 6:00 PM</code> or
+              <code>Thursday</code>.
+            </p>
+          </div>
+
+          <div class="field" data-schedule-photo-field>
+            <label for="schedule-photo">Schedule photo</label>
+            <input
+              id="schedule-photo"
+              name="photo"
+              type="file"
+              accept="image/*"
+              data-schedule-photo
+            />
+          </div>
+
+          <div class="stack" data-schedule-manual-field hidden>
+            <div class="field">
+              <label for="schedule-free-day">Free day</label>
+              <select id="schedule-free-day" data-schedule-free-day>
+                <option value="">Select a day</option>
+                <option value="Mon">Mon</option>
+                <option value="Tue">Tue</option>
+                <option value="Wed">Wed</option>
+                <option value="Thu">Thu</option>
+                <option value="Fri">Fri</option>
+                <option value="Sat">Sat</option>
+                <option value="Sun">Sun</option>
+              </select>
+            </div>
+            <div class="field">
+              <span class="field-legend" id="free-range-legend">Free from – to</span>
+              <div class="range-row" role="group" aria-labelledby="free-range-legend">
+                <label class="sr-only" for="schedule-free-from">From</label>
+                <select id="schedule-free-from" data-schedule-free-from>
+                  <option value="">From</option>
+                  <option value="8:00 AM">8:00 AM</option>
+                  <option value="9:00 AM">9:00 AM</option>
+                  <option value="10:00 AM">10:00 AM</option>
+                  <option value="11:00 AM">11:00 AM</option>
+                  <option value="12:00 PM">12:00 PM</option>
+                  <option value="1:00 PM">1:00 PM</option>
+                  <option value="2:00 PM">2:00 PM</option>
+                  <option value="3:00 PM">3:00 PM</option>
+                  <option value="4:00 PM">4:00 PM</option>
+                  <option value="5:00 PM">5:00 PM</option>
+                  <option value="6:00 PM">6:00 PM</option>
+                  <option value="7:00 PM">7:00 PM</option>
+                  <option value="8:00 PM">8:00 PM</option>
+                </select>
+                <span class="when-sep" aria-hidden="true">–</span>
+                <label class="sr-only" for="schedule-free-to">To</label>
+                <select id="schedule-free-to" data-schedule-free-to>
+                  <option value="">To</option>
+                  <option value="9:00 AM">9:00 AM</option>
+                  <option value="10:00 AM">10:00 AM</option>
+                  <option value="11:00 AM">11:00 AM</option>
+                  <option value="12:00 PM">12:00 PM</option>
+                  <option value="1:00 PM">1:00 PM</option>
+                  <option value="2:00 PM">2:00 PM</option>
+                  <option value="3:00 PM">3:00 PM</option>
+                  <option value="4:00 PM">4:00 PM</option>
+                  <option value="5:00 PM">5:00 PM</option>
+                  <option value="6:00 PM">6:00 PM</option>
+                  <option value="7:00 PM">7:00 PM</option>
+                  <option value="8:00 PM">8:00 PM</option>
+                  <option value="9:00 PM">9:00 PM</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </form>
+
+        <div class="freebusy" data-schedule-freebusy hidden>
+          <p class="freebusy__title">Free/busy only (from your schedule)</p>
+          <ul class="freebusy__list" data-schedule-freebusy-list></ul>
+          <button type="button" class="btn btn-secondary" data-schedule-delete>
+            Delete schedule
+          </button>
         </div>
-      </form>
-      <div class="schedule-results" data-schedule-results></div>
+
+        <p class="schedule-search-note">
+          <a href="search.html">Full Search is always available</a> — you’re not
+          limited to these matches.
+        </p>
+
+        <div class="schedule-results" data-schedule-results></div>
+        <p class="toast" data-toast hidden></p>
+      </div>
     </main>
     <script src="seed.js"></script>
     <script src="app.js"></script>

@@ -42,20 +42,27 @@ function run(name, fn) {
   }
 }
 
-function fakePublishRoot() {
+function fakePublishRoot(honorChecked) {
   const errors = {
+    title: { hidden: true, textContent: "" },
     name: { hidden: true, textContent: "" },
     when: { hidden: true, textContent: "" },
     where: { hidden: true, textContent: "" },
+    honor: { hidden: true, textContent: "" },
   };
+  const honor = { checked: honorChecked !== false };
   return {
     querySelector(sel) {
+      if (sel === "[data-error-title]") return errors.title;
       if (sel === "[data-error-name]") return errors.name;
       if (sel === "[data-error-when]") return errors.when;
       if (sel === "[data-error-where]") return errors.where;
+      if (sel === "[data-error-honor]") return errors.honor;
+      if (sel === "[data-publish-honor]") return honor;
       return null;
     },
     _errors: errors,
+    _honor: honor,
   };
 }
 
@@ -64,9 +71,10 @@ const data = loadSeed();
 run("composePublishWhen builds Nov 4th-style when string", () => {
   assert.strictEqual(
     app.composePublishWhen("2026-11-04", "4:00", "5:00", "PM"),
-    "Nov 4th, 4:00–5:00 PM"
+    "Wed, Nov 4th, 4:00–5:00 PM"
   );
   assert.strictEqual(app.composePublishWhen("2026-11-04", "4:00", "", "PM"), "");
+  assert.ok(app.parseWhen("Wed, Nov 4th, 4:00–5:00 PM"));
   assert.ok(app.parseWhen("Nov 4th, 4:00–5:00 PM"));
 });
 
@@ -79,11 +87,13 @@ run("validation blocks empty required fields", () => {
     ),
     false
   );
-  assert.strictEqual(root._errors.name.textContent, "The name is required.");
+  assert.strictEqual(root._errors.title.textContent, "The session name is required.");
+  assert.strictEqual(root._errors.name.textContent, "The class is required.");
   assert.strictEqual(root._errors.where.textContent, "The location is required.");
   assert.strictEqual(
     app.validatePublishForm(
       {
+        name: "Exam review",
         course: "MIS 430",
         date: "2026-11-04",
         start: "4:00",
@@ -97,14 +107,34 @@ run("validation blocks empty required fields", () => {
     ),
     true
   );
+  const noHonor = fakePublishRoot(false);
+  assert.strictEqual(
+    app.validatePublishForm(
+      {
+        name: "Exam review",
+        course: "MIS 430",
+        date: "2026-11-04",
+        start: "4:00",
+        end: "5:00",
+        ampm: "PM",
+        when: "Nov 4th, 4:00–5:00 PM",
+        where: "Gorgas 101",
+        topicOutline: "",
+      },
+      noHonor
+    ),
+    false
+  );
+  assert.ok(noHonor._errors.honor.textContent.indexOf("honor code") !== -1);
 });
 
 run("append writes Student-run first; blank topic is empty string", () => {
   global.sessionStorage = mockStorage();
   const session = app.buildPublishedSession(
     {
+      name: "Sprint review night",
       course: "MIS 430",
-      when: "Nov 4th, 4:00–5:00 PM",
+      when: "Fri 8:00–9:00 PM",
       where: "Gorgas 101",
       topicOutline: "",
     },
@@ -149,6 +179,8 @@ run("publish.html has date and start/end/location selects", () => {
   assert.ok(html.includes("Your published sessions"));
   assert.ok(html.includes("Look right?"));
   assert.ok(html.includes("Publish session"));
+  assert.ok(html.includes("data-publish-honor"));
+  assert.ok(html.includes("honor code"));
 });
 
 run("my published list shows signup count; RSVP bumps it", () => {
@@ -156,6 +188,7 @@ run("my published list shows signup count; RSVP bumps it", () => {
   assert.deepStrictEqual(app.myPublishedSessions(data), []);
   const session = app.buildPublishedSession(
     {
+      name: "Exam review night",
       course: "MIS 430",
       when: "Nov 4th, 4:00–5:00 PM",
       where: "Gorgas 101",

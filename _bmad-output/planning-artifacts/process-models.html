@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Study Sector — Process Models</title>
+  <style>
+    :root {
+      --ink: #1a1a1a;
+      --muted: #5c5c5c;
+      --line: #c8c8c8;
+      --lane: #f7f7f5;
+      --label: #eceae6;
+      --box: #fff;
+      --gate: #fff8e8;
+      --end: #eef6ee;
+      --start: #eef2f8;
+      --crimson: #9e1b32;
+      --arrow: #666;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 2rem 1.5rem 4rem;
+      font: 14px/1.35 "Segoe UI", system-ui, sans-serif;
+      color: var(--ink);
+      background: #fff;
+    }
+    h1 { font-size: 1.4rem; margin: 0 0 0.25rem; }
+    h2 { font-size: 1.15rem; margin: 2.5rem 0 0.5rem; border-bottom: 2px solid var(--crimson); padding-bottom: 0.35rem; }
+    .meta { color: var(--muted); margin-bottom: 0.75rem; max-width: 52rem; }
+    .key {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem 1.25rem;
+      margin: 0 0 1.5rem;
+      padding: 0.75rem 1rem;
+      background: #fafafa;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      max-width: 52rem;
+    }
+    .key span { display: inline-flex; align-items: center; gap: 0.4rem; }
+    .key .swatch {
+      display: inline-block;
+      border: 1.5px solid var(--ink);
+      background: #fff;
+      padding: 0.1rem 0.4rem;
+      font-size: 0.7rem;
+      color: var(--ink);
+    }
+    .key .swatch.start { border-radius: 999px; background: var(--start); }
+    .key .swatch.gate { background: var(--gate); transform: rotate(45deg); width: 0.7rem; height: 0.7rem; padding: 0; border: 1.5px solid var(--ink); }
+    .key .swatch.hop {
+      border-style: dashed;
+      border-color: var(--crimson);
+      background: #fdf2f4;
+      color: var(--crimson);
+      font-weight: 700;
+    }
+    .diagram {
+      border: 1px solid var(--line);
+      overflow-x: auto;
+      margin: 1rem 0 0.5rem;
+      background: #fff;
+    }
+    .pool { display: grid; min-width: max-content; }
+    .lane {
+      display: grid;
+      grid-template-columns: 150px 1fr;
+      border-bottom: 1px solid var(--line);
+      min-height: 100px;
+    }
+    .lane:last-child { border-bottom: none; }
+    .lane-name {
+      background: var(--label);
+      border-right: 2px solid var(--ink);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-weight: 700;
+      font-size: 0.85rem;
+      padding: 0.75rem 0.5rem;
+      gap: 0.25rem;
+    }
+    .lane-name small {
+      font-weight: 500;
+      font-size: 0.68rem;
+      color: var(--muted);
+      line-height: 1.2;
+    }
+    .lane-flow {
+      background: var(--lane);
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.85rem 1rem;
+      flex-wrap: nowrap;
+    }
+    .node {
+      background: var(--box);
+      border: 1.5px solid var(--ink);
+      border-radius: 4px;
+      padding: 0.45rem 0.65rem;
+      max-width: 148px;
+      text-align: center;
+      font-size: 0.78rem;
+      line-height: 1.25;
+      flex: 0 0 auto;
+    }
+    .node.start, .node.end {
+      border-radius: 999px;
+      background: var(--start);
+      max-width: 130px;
+    }
+    .node.end { background: var(--end); }
+    .node.gate {
+      background: var(--gate);
+      clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+      padding: 1.1rem 1.35rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 118px;
+      min-height: 72px;
+      max-width: 140px;
+      box-shadow: inset 0 0 0 1px var(--ink);
+    }
+    .node.gate span {
+      display: block;
+      font-size: 0.68rem;
+      line-height: 1.15;
+      max-width: 5.5rem;
+    }
+    .arrow {
+      color: var(--arrow);
+      font-size: 1.1rem;
+      flex: 0 0 auto;
+      user-select: none;
+    }
+    .note {
+      color: var(--muted);
+      font-size: 0.85rem;
+      max-width: 52rem;
+    }
+    .hop {
+      flex: 0 0 auto;
+      padding: 0.35rem 0.5rem;
+      border: 1.5px dashed var(--crimson);
+      border-radius: 4px;
+      background: #fdf2f4;
+      color: var(--crimson);
+      font-size: 0.68rem;
+      font-weight: 700;
+      line-height: 1.25;
+      text-align: center;
+      max-width: 9rem;
+      white-space: normal;
+    }
+    .hop em {
+      display: block;
+      font-style: normal;
+      font-weight: 600;
+      font-size: 0.62rem;
+      opacity: 0.9;
+    }
+    @media print {
+      body { padding: 0.5rem; }
+      .diagram { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <h1>Study Sector — Process Models</h1>
+  <p class="meta">How a student finds a study session today vs with the app. Read each row left → right. Pink dashed boxes mean “this step uses another row.”</p>
+  <div class="key">
+    <span><i class="swatch start">Start / End</i> oval</span>
+    <span><i class="swatch">Step</i> box</span>
+    <span><i class="swatch gate"></i> decision</span>
+    <span><i class="swatch hop">uses other row</i> handoff</span>
+  </div>
+
+  <h2>Current — without Study Sector</h2>
+  <p class="note">Lots of back-and-forth. The student checks many places and often still never gets a clear time, place, and topic.</p>
+
+  <div class="diagram" aria-label="Current swimlane diagram">
+    <div class="pool">
+      <div class="lane">
+        <div class="lane-name">Student<small>looking for help</small></div>
+        <div class="lane-flow">
+          <div class="node start">1. Needs help in a class</div>
+          <span class="arrow">→</span>
+          <div class="node">2. Searches myBama</div>
+          <span class="arrow">→</span>
+          <div class="hop">Uses row below<em>myBama answers</em></div>
+          <span class="arrow">→</span>
+          <div class="node">3. Finds nothing useful</div>
+          <span class="arrow">→</span>
+          <div class="node">4. Opens Blackboard</div>
+          <span class="arrow">→</span>
+          <div class="hop">Uses row below<em>Blackboard answers</em></div>
+          <span class="arrow">→</span>
+          <div class="node">5. Digs through course pages</div>
+          <span class="arrow">→</span>
+          <div class="node">6. Checks the syllabus</div>
+          <span class="arrow">→</span>
+          <div class="hop">Uses row below<em>syllabus answers</em></div>
+          <span class="arrow">→</span>
+          <div class="node">7. Tries to remember what was said in class</div>
+          <span class="arrow">→</span>
+          <div class="node">8. Checks a dept / tutoring website</div>
+          <span class="arrow">→</span>
+          <div class="hop">Uses row below<em>website answers</em></div>
+          <span class="arrow">→</span>
+          <div class="node">9. Texts a classmate / group chat</div>
+          <span class="arrow">→</span>
+          <div class="hop">Uses Peer row<em>classmate answers</em></div>
+          <span class="arrow">→</span>
+          <div class="node">10. Waits (or asks someone else)</div>
+          <span class="arrow">→</span>
+          <div class="node gate"><span>11. Know when, where, and topic?</span></div>
+          <span class="arrow">→</span>
+          <div class="node gate"><span>12. Free at that time?</span></div>
+          <span class="arrow">→</span>
+          <div class="node end">13. Goes to the session</div>
+          <span class="arrow">/</span>
+          <div class="node end">Gives up / misses it</div>
+        </div>
+      </div>
+      <div class="lane">
+        <div class="lane-name">Peer / Classmate<small>when student asks</small></div>
+        <div class="lane-flow">
+          <div class="hop">From Student step 9</div>
+          <span class="arrow">→</span>
+          <div class="node">Gets the question</div>
+          <span class="arrow">→</span>
+          <div class="node">Tries to remember or look it up</div>
+          <span class="arrow">→</span>
+          <div class="node">Replies with details — or “idk”</div>
+          <span class="arrow">→</span>
+          <div class="hop">Back to Student step 10</div>
+        </div>
+      </div>
+      <div class="lane">
+        <div class="lane-name">University sites<small>myBama, Blackboard, syllabus, dept pages</small></div>
+        <div class="lane-flow">
+          <div class="hop">From Student step 2</div>
+          <span class="arrow">→</span>
+          <div class="node">myBama: no study-session list</div>
+          <span class="arrow">→</span>
+          <div class="hop">From Student step 4</div>
+          <span class="arrow">→</span>
+          <div class="node">Blackboard: info buried or missing</div>
+          <span class="arrow">→</span>
+          <div class="hop">From Student step 6</div>
+          <span class="arrow">→</span>
+          <div class="node">Syllabus: may skip time / room / topic</div>
+          <span class="arrow">→</span>
+          <div class="hop">From Student step 8</div>
+          <span class="arrow">→</span>
+          <div class="node">Dept page: hard to find or incomplete</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <h2>Future — with Study Sector</h2>
+  <p class="note">Same goal, fewer places to check. Official sessions still come from university sites, but the student finds them in the app instead of hunting each site.</p>
+
+  <div class="diagram" aria-label="Future swimlane diagram">
+    <div class="pool">
+      <div class="lane">
+        <div class="lane-name">Student<small>looking for help</small></div>
+        <div class="lane-flow">
+          <div class="node start">1. Needs help in a class</div>
+          <span class="arrow">→</span>
+          <div class="node">2. Opens Study Sector</div>
+          <span class="arrow">→</span>
+          <div class="hop">Uses Study Sector row<em>app loads list</em></div>
+          <span class="arrow">→</span>
+          <div class="node">3. Sees recommended sessions</div>
+          <span class="arrow">→</span>
+          <div class="node gate"><span>4. Search, ask Schedule, or Publish?</span></div>
+          <span class="arrow">→</span>
+          <div class="node">5a. Types class / filters</div>
+          <span class="arrow">/</span>
+          <div class="node">5b. Asks + uploads schedule photo</div>
+          <span class="arrow">/</span>
+          <div class="node">5c. Fills publish form + confirms</div>
+          <span class="arrow">→</span>
+          <div class="hop">Uses Study Sector row<em>app returns results</em></div>
+          <span class="arrow">→</span>
+          <div class="node">6. Opens a session</div>
+          <span class="arrow">→</span>
+          <div class="hop">Uses Study Sector row<em>app shows details</em></div>
+          <span class="arrow">→</span>
+          <div class="node">7. Reads when</div>
+          <span class="arrow">→</span>
+          <div class="node">8. Reads where</div>
+          <span class="arrow">→</span>
+          <div class="node">9. Reads topic</div>
+          <span class="arrow">→</span>
+          <div class="node gate"><span>10. Going?</span></div>
+          <span class="arrow">→</span>
+          <div class="node">11. Hits RSVP</div>
+          <span class="arrow">→</span>
+          <div class="hop">Uses Study Sector row<em>app saves RSVP</em></div>
+          <span class="arrow">→</span>
+          <div class="node end">12. Goes to the session</div>
+        </div>
+      </div>
+      <div class="lane">
+        <div class="lane-name">Study Sector<small>the app</small></div>
+        <div class="lane-flow">
+          <div class="hop">From Student step 2</div>
+          <span class="arrow">→</span>
+          <div class="node">Opens Search</div>
+          <span class="arrow">→</span>
+          <div class="node">Shows recommended sessions</div>
+          <span class="arrow">→</span>
+          <div class="hop">From Student step 5</div>
+          <span class="arrow">→</span>
+          <div class="node">Runs search / schedule match</div>
+          <span class="arrow">/</span>
+          <div class="node">Saves a published session</div>
+          <span class="arrow">→</span>
+          <div class="hop">From Student step 6</div>
+          <span class="arrow">→</span>
+          <div class="node">Shows when, where, topic</div>
+          <span class="arrow">→</span>
+          <div class="hop">From Student step 11</div>
+          <span class="arrow">→</span>
+          <div class="node">Saves the RSVP</div>
+        </div>
+      </div>
+      <div class="lane">
+        <div class="lane-name">University sites<small>still create Official sessions</small></div>
+        <div class="lane-flow">
+          <div class="node">TA / dept still runs Official sessions</div>
+          <span class="arrow">→</span>
+          <div class="node">Still posts details on their own pages</div>
+          <span class="arrow">→</span>
+          <div class="hop">Sends Official sessions into Study Sector</div>
+          <span class="arrow">→</span>
+          <div class="node">Student does not hunt these sites to discover</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

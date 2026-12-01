@@ -33,11 +33,13 @@ run("cards show Overview on CH 101, not on MATH 125", () => {
   assert.ok(!math.includes("Overview") && !math.includes("Drop-in"));
 });
 
-run("Format Overview → Overview sessions including CH 101", () => {
+run("Format Overview → upcoming Overview sessions including PY 105", () => {
   const view = app.searchView(data, { format: "Overview" });
   assert.strictEqual(view.heading, "Filtered");
   assert.ok(view.sessions.every((s) => s.format === "Overview"));
-  assert.ok(view.sessions.some((s) => s.id === "ch101"));
+  assert.ok(view.sessions.every((s) => !app.isSessionOver(s, data.now)));
+  assert.ok(view.sessions.some((s) => s.id === "py105"));
+  assert.ok(!view.sessions.some((s) => s.id === "ch101"));
 });
 
 run("Format Drop-in → Drop-in sessions including PY 211", () => {

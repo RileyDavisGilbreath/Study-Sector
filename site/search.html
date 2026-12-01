@@ -19,8 +19,12 @@
         <a href="search.html" aria-current="page">Search</a>
         <a href="publish.html">Publish</a>
         <a href="schedule.html">Schedule</a>
+        <a href="attended.html">Attended</a>
       </nav>
-      <div class="top-bar__email" data-email></div>
+      <div class="top-bar__identity">
+        <div class="top-bar__email" data-email></div>
+        <p class="top-bar__signed-in">Signed in with Crimson email</p>
+      </div>
     </header>
     <main>
       <div class="ask-bar" data-ask-bar>
@@ -135,6 +139,7 @@
         </div>
       </details>
       <div data-search-results></div>
+      <p class="toast" data-toast hidden></p>
     </main>
     <script src="seed.js"></script>
     <script src="app.js"></script>

@@ -31,7 +31,7 @@ run("CH 101 session detail — Official, facts, no maker", () => {
   const html = app.sessionDetailHtml(session);
   assert.ok(html.includes("CH 101"));
   assert.ok(html.includes("Official"));
-  assert.ok(html.includes("Tue 5:00–8:00 PM"));
+  assert.ok(html.includes("Tue, Nov 17th, 5:00–8:00 PM"));
   assert.ok(html.includes("Lloyd 335"));
   assert.ok(html.includes("Stoichiometry and limiting reactant for exam 2."));
   assert.ok(!html.includes("Session maker"));
@@ -42,7 +42,7 @@ run("MATH 125 session detail — Student-run + maker", () => {
   const html = app.sessionDetailHtml(session);
   assert.ok(html.includes("MATH 125"));
   assert.ok(html.includes("Student-run"));
-  assert.ok(html.includes("Wed 7:00–8:30 PM"));
+  assert.ok(html.includes("Wed, Nov 18th, 7:00–8:30 PM"));
   assert.ok(html.includes("Gorgas 205"));
   assert.ok(html.includes("Related rates. Bring the homework set."));
   assert.ok(html.includes("Session maker alex@crimson.ua.edu"));

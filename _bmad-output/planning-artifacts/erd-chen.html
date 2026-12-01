@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Study Sector — Chen ERD</title>
+  <style>
+    :root {
+      --ink: #1a1a1a;
+      --muted: #5c5c5c;
+      --line: #333;
+      --crimson: #9e1b32;
+      --attr: #fffef6;
+      --key: #f6e6ea;
+      --rel: #e8eef8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 2rem 1.5rem 4rem;
+      font: 14px/1.35 "Segoe UI", system-ui, sans-serif;
+      color: var(--ink);
+      background: #fff;
+    }
+    h1 { font-size: 1.4rem; margin: 0 0 0.25rem; }
+    h2 {
+      font-size: 1.1rem;
+      margin: 2.25rem 0 0.65rem;
+      border-bottom: 2px solid var(--crimson);
+      padding-bottom: 0.35rem;
+    }
+    .meta { color: var(--muted); margin: 0 0 1rem; max-width: 44rem; }
+    .key {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.85rem 1.5rem;
+      margin: 0 0 1.5rem;
+      padding: 0.75rem 1rem;
+      background: #fafafa;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+    }
+    .key span { display: inline-flex; align-items: center; gap: 0.45rem; }
+    .sw {
+      border: 1.5px solid var(--line);
+      background: #fff;
+    }
+    .sw.box { width: 2.2rem; height: 1.1rem; }
+    .sw.oval {
+      width: 2.4rem;
+      height: 1.15rem;
+      border-radius: 999px;
+      background: var(--attr);
+    }
+    .sw.oval.pk {
+      background: var(--key);
+      border-bottom-width: 3px;
+    }
+    .sw.dia {
+      width: 1.1rem;
+      height: 1.1rem;
+      transform: rotate(45deg);
+      background: var(--rel);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 1.25rem;
+    }
+    figure {
+      margin: 0;
+      border: 1px solid #e4e4e4;
+      border-radius: 8px;
+      background: #fcfcfc;
+      overflow: hidden;
+    }
+    figcaption {
+      padding: 0.45rem 0.75rem;
+      font-weight: 600;
+      border-bottom: 1px solid #e4e4e4;
+      background: #fff;
+    }
+    svg { display: block; max-width: 100%; height: auto; }
+    .full {
+      border: 1px solid #e4e4e4;
+      border-radius: 8px;
+      overflow: auto;
+      background: #fcfcfc;
+    }
+    .entity-box { fill: #fff; stroke: var(--line); stroke-width: 2; }
+    .entity-label {
+      font: 700 13px "Segoe UI", system-ui, sans-serif;
+      fill: var(--ink);
+      text-anchor: middle;
+      dominant-baseline: middle;
+    }
+    .spoke { stroke: var(--line); stroke-width: 1.2; fill: none; }
+    .attr-oval { fill: var(--attr); stroke: var(--line); stroke-width: 1.4; }
+    .attr-oval.pk { fill: var(--key); stroke-width: 1.7; }
+    .attr-label {
+      font: 12px "Segoe UI", system-ui, sans-serif;
+      fill: var(--ink);
+      text-anchor: middle;
+      dominant-baseline: middle;
+    }
+    .attr-label.pk { font-weight: 700; text-decoration: underline; }
+    .rel-dia { fill: var(--rel); stroke: var(--line); stroke-width: 1.6; }
+    .rel-label {
+      font: 600 11px "Segoe UI", system-ui, sans-serif;
+      fill: var(--ink);
+      text-anchor: middle;
+      dominant-baseline: middle;
+    }
+  </style>
+</head>
+<body>
+  <h1>Study Sector — Chen ER diagram</h1>
+  <p class="meta">
+    The oval style: each entity is a rectangle with attribute ovals around it
+    (underlined = key). Diamonds are relationships. Same scope as the site
+    (seed + sessionStorage) — no invented backend.
+  </p>
+  <div class="key">
+    <span><i class="sw box"></i> Entity</span>
+    <span><i class="sw oval"></i> Attribute</span>
+    <span><i class="sw oval pk"></i> Key attribute</span>
+    <span><i class="sw dia"></i> Relationship</span>
+  </div>
+
+  <h2>1. Entities with attribute ovals</h2>
+  <div class="grid" id="entities"></div>
+
+  <h2>2. Relationships</h2>
+  <div class="full">
+    <svg id="rels" viewBox="0 0 920 560" width="920" height="560" role="img" aria-label="Chen relationship diagram"></svg>
+  </div>
+
+  <script>
+    function burst(name, attrs) {
+      var size = attrs.length > 7 ? 340 : 300;
+      var cx = size / 2;
+      var cy = size / 2;
+      var r = size * 0.33;
+      var ew = Math.max(96, name.length * 8.5);
+      var eh = 36;
+      var parts = [];
+      attrs.forEach(function (a, i) {
+        var ang = ((-90 + (360 / attrs.length) * i) * Math.PI) / 180;
+        var ax = cx + Math.cos(ang) * r;
+        var ay = cy + Math.sin(ang) * r;
+        var ow = Math.max(56, a.label.length * 7.1);
+        var oh = 28;
+        parts.push(
+          '<line class="spoke" x1="' + cx + '" y1="' + cy + '" x2="' + ax + '" y2="' + ay + '" />'
+        );
+        parts.push(
+          '<ellipse class="attr-oval' +
+            (a.key ? " pk" : "") +
+            '" cx="' +
+            ax +
+            '" cy="' +
+            ay +
+            '" rx="' +
+            ow / 2 +
+            '" ry="' +
+            oh / 2 +
+            '" />'
+        );
+        parts.push(
+          '<text class="attr-label' +
+            (a.key ? " pk" : "") +
+            '" x="' +
+            ax +
+            '" y="' +
+            ay +
+            '">' +
+            a.label +
+            "</text>"
+        );
+      });
+      parts.push(
+        '<rect class="entity-box" x="' +
+          (cx - ew / 2) +
+          '" y="' +
+          (cy - eh / 2) +
+          '" width="' +
+          ew +
+          '" height="' +
+          eh +
+          '" rx="2" />'
+      );
+      parts.push(
+        '<text class="entity-label" x="' + cx + '" y="' + cy + '">' + name + "</text>"
+      );
+      return (
+        "<figure><figcaption>" +
+        name +
+        '</figcaption><svg viewBox="0 0 ' +
+        size +
+        " " +
+        size +
+        '" width="' +
+        size +
+        '" height="' +
+        size +
+        '">' +
+        parts.join("") +
+        "</svg></figure>"
+      );
+    }
+
+    var entities = [
+      { name: "STUDENT", attrs: [{ label: "email", key: true }] },
+      { name: "COURSE", attrs: [{ label: "code", key: true }] },
+      { name: "LOCATION", attrs: [{ label: "name", key: true }] },
+      {
+        name: "ENROLLMENT",
+        attrs: [
+          { label: "student_email", key: true },
+          { label: "course_code", key: true },
+        ],
+      },
+      {
+        name: "SESSION",
+        attrs: [
+          { label: "id", key: true },
+          { label: "name" },
+          { label: "kind" },
+          { label: "format" },
+          { label: "starts_at" },
+          { label: "ends_at" },
+          { label: "topic_outline" },
+          { label: "schedule_sample" },
+          { label: "updated_at" },
+          { label: "baseline_signups" },
+        ],
+      },
+      {
+        name: "RSVP",
+        attrs: [
+          { label: "student_email", key: true },
+          { label: "session_id", key: true },
+          { label: "created_at" },
+        ],
+      },
+      {
+        name: "REPORT",
+        attrs: [
+          { label: "student_email", key: true },
+          { label: "session_id", key: true },
+          { label: "submitted_at" },
+        ],
+      },
+      {
+        name: "SCHEDULE_SHARE",
+        attrs: [
+          { label: "id", key: true },
+          { label: "mode" },
+          { label: "has_photo" },
+          { label: "created_at" },
+        ],
+      },
+      {
+        name: "FREE_BUSY_BLOCK",
+        attrs: [
+          { label: "id", key: true },
+          { label: "label" },
+          { label: "starts_at" },
+          { label: "ends_at" },
+        ],
+      },
+    ];
+
+    document.getElementById("entities").innerHTML = entities
+      .map(function (e) {
+        return burst(e.name, e.attrs);
+      })
+      .join("");
+
+    function box(x, y, label, w) {
+      w = w || Math.max(108, label.length * 8.5);
+      var h = 34;
+      return (
+        '<rect class="entity-box" x="' +
+        (x - w / 2) +
+        '" y="' +
+        (y - h / 2) +
+        '" width="' +
+        w +
+        '" height="' +
+        h +
+        '" rx="2" />' +
+        '<text class="entity-label" x="' +
+        x +
+        '" y="' +
+        y +
+        '">' +
+        label +
+        "</text>"
+      );
+    }
+    function diamond(x, y, label) {
+      var s = 40;
+      return (
+        '<polygon class="rel-dia" points="' +
+        x +
+        "," +
+        (y - s) +
+        " " +
+        (x + s) +
+        "," +
+        y +
+        " " +
+        x +
+        "," +
+        (y + s) +
+        " " +
+        (x - s) +
+        "," +
+        y +
+        '" />' +
+        '<text class="rel-label" x="' +
+        x +
+        '" y="' +
+        y +
+        '">' +
+        label +
+        "</text>"
+      );
+    }
+    function line(x1, y1, x2, y2) {
+      return (
+        '<line class="spoke" x1="' +
+        x1 +
+        '" y1="' +
+        y1 +
+        '" x2="' +
+        x2 +
+        '" y2="' +
+        y2 +
+        '" />'
+      );
+    }
+
+    document.getElementById("rels").innerHTML = [
+      // COURSE — for — SESSION — hosts — LOCATION
+      box(100, 50, "COURSE"),
+      line(155, 50, 220, 50),
+      diamond(270, 50, "for"),
+      line(320, 50, 390, 50),
+      box(470, 50, "SESSION", 120),
+      line(540, 50, 610, 50),
+      diamond(660, 50, "hosts"),
+      line(710, 50, 780, 50),
+      box(850, 50, "LOCATION"),
+
+      // STUDENT — makes — SESSION
+      box(100, 160, "STUDENT"),
+      line(155, 160, 220, 160),
+      diamond(270, 160, "makes"),
+      line(320, 160, 390, 160),
+      box(470, 160, "SESSION", 120),
+
+      // STUDENT — enrolls — ENROLLMENT — COURSE
+      box(100, 270, "STUDENT"),
+      line(155, 270, 210, 270),
+      diamond(260, 270, "enrolls"),
+      line(310, 270, 370, 270),
+      box(450, 270, "ENROLLMENT"),
+      line(520, 270, 600, 270),
+      box(680, 270, "COURSE"),
+
+      // RSVP / REPORT
+      box(100, 390, "STUDENT"),
+      box(470, 390, "SESSION", 120),
+      line(155, 390, 210, 360),
+      line(400, 390, 340, 360),
+      diamond(275, 340, "RSVPs"),
+      line(275, 380, 275, 430),
+      box(275, 455, "RSVP"),
+
+      line(155, 405, 230, 455),
+      line(400, 405, 480, 455),
+      diamond(360, 470, "reports"),
+      line(400, 470, 470, 470),
+      box(540, 470, "REPORT"),
+
+      // Schedule share
+      box(760, 270, "STUDENT"),
+      line(760, 290, 760, 330),
+      diamond(760, 360, "shares"),
+      line(760, 390, 760, 420),
+      box(760, 450, "SCHEDULE_SHARE", 140),
+      line(760, 470, 760, 500),
+      diamond(760, 520, "has"),
+      box(760, 555, "FREE_BUSY_BLOCK", 150),
+    ].join("");
+
+    document.getElementById("rels").setAttribute("viewBox", "0 0 920 590");
+    document.getElementById("rels").setAttribute("height", "590");
+  </script>
+</body>
+</html>
