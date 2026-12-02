@@ -139,7 +139,7 @@ run("matrix: Shell pages — four HTML docs load css→seed→app and paint hook
     assert.ok(html.includes("data-email"), file + " email mount");
     assert.ok(html.includes('href="search.html"'), file + " relative search");
     assert.ok(html.includes('href="publish.html"'), file + " relative publish");
-    assert.ok(html.includes('href="schedule.html"'), file + " relative schedule");
+    assert.ok(html.includes('href="match.html"'), file + " relative schedule");
   });
 
   const emailEl = { textContent: "" };

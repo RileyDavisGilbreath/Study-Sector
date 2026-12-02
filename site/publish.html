@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Study Sector — Publish</title>
+    <title>Study Sector — Post a session</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -16,10 +16,10 @@
     <header class="top-bar">
       <a class="top-bar__brand" href="index.html">Study Sector</a>
       <nav class="top-bar__nav" aria-label="Primary">
-        <a href="search.html">Search</a>
-        <a href="publish.html" aria-current="page">Publish</a>
-        <a href="schedule.html">Schedule</a>
-        <a href="attended.html">Attended</a>
+        <a href="search.html">Find a session</a>
+        <a href="publish.html" aria-current="page">Post a session</a>
+        <a href="match.html">Match my schedule</a>
+        <a href="rsvps.html">My RSVPs</a>
       </nav>
       <div class="top-bar__identity">
         <div class="top-bar__email" data-email></div>
@@ -27,17 +27,39 @@
       </div>
     </header>
     <main>
-      <h1 class="page-title">Publish</h1>
+      <h1 class="page-title">Post a session</h1>
       <form class="stack" data-publish-form action="#" method="get">
         <div class="field">
-          <label for="publish-title">Session name</label>
-          <input id="publish-title" name="title" type="text" autocomplete="off" data-publish-title />
+          <label for="publish-title">Class</label>
+          <select id="publish-title" name="title" data-publish-title>
+            <option value="">Select a class</option>
+            <option>BSC 114</option>
+            <option>CH 101</option>
+            <option>CH 102</option>
+            <option>CS 100</option>
+            <option>EC 110</option>
+            <option>EN 101</option>
+            <option>ENGR 111</option>
+            <option>FI 302</option>
+            <option>HY 101</option>
+            <option>MATH 125</option>
+            <option>MATH 126</option>
+            <option>MIS 200</option>
+            <option>PSY 201</option>
+            <option>PY 105</option>
+            <option>PY 211</option>
+            <option>SOC 101</option>
+            <option>ST 260</option>
+          </select>
           <p class="field-error" data-error-title hidden></p>
         </div>
         <div class="field">
-          <label for="publish-name">Class</label>
-          <input id="publish-name" name="name" type="text" autocomplete="off" data-publish-name placeholder="e.g. MIS 430" />
-          <p class="field-error" data-error-name hidden></p>
+          <label for="publish-format">Format</label>
+          <select id="publish-format" name="format" data-publish-format>
+            <option value="">Select a format</option>
+            <option>Overview</option>
+            <option>Drop-in</option>
+          </select>
         </div>
         <div class="field">
           <span class="field-legend" id="publish-when-legend">When</span>
@@ -121,8 +143,8 @@
           <p class="field-error" data-error-where hidden></p>
         </div>
         <div class="field">
-          <label for="publish-topic">Topic outline</label>
-          <textarea id="publish-topic" name="topicOutline" rows="3" data-publish-topic></textarea>
+          <label for="publish-topic">Details</label>
+          <textarea id="publish-topic" name="topicOutline" rows="3" data-publish-topic placeholder="e.g. Exam 2 stoichiometry review"></textarea>
         </div>
         <p class="maker">Session maker <span data-email></span></p>
         <label class="check-row">
@@ -133,7 +155,7 @@
         <p class="field-hint">
           After you publish, confirm the listing the day before it meets.
         </p>
-        <button class="btn" type="submit" data-publish-submit>Publish session</button>
+        <button class="btn" type="submit" data-publish-submit>Post session</button>
       </form>
       <section class="published-section" aria-labelledby="published-heading">
         <h2 class="section-title" id="published-heading">Your published sessions</h2>

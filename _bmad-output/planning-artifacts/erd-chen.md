@@ -1,12 +1,7 @@
-# Study Sector — Chen ER Diagram (simplified)
+# Study Sector — ER diagram
 
-![Study Sector Chen ER diagram](./erd-chen-full.png)
+![Study Sector ER diagram](./erd-block.png)
 
-**Simplified for reading**
-- Mostly **key** attributes (pink / underlined)
-- Session also shows `name` + `kind`
-- Grid layout; fewer crossing lines (FKs like `session_id` stand in for extra Session links)
+The figure is the data-model hand-in: entities, attributes, relationships, and cardinalities.
 
-**Files:** [`erd-chen-full.png`](./erd-chen-full.png) · [`erd-chen-full.svg`](./erd-chen-full.svg)
-
-Full columns/types: [`erd-data-model.md`](./erd-data-model.md)
+[`erd-chen-full.png`](./erd-chen-full.png) · [`erd-chen-full.svg`](./erd-chen-full.svg)

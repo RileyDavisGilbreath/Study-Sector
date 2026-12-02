@@ -53,25 +53,115 @@
     }
     .key .swatch.start { border-radius: 999px; background: var(--start); }
     .key .swatch.gate { background: var(--gate); transform: rotate(45deg); width: 0.7rem; height: 0.7rem; padding: 0; border: 1.5px solid var(--ink); }
-    .key .swatch.hop {
-      border-style: dashed;
-      border-color: var(--crimson);
-      background: #fdf2f4;
-      color: var(--crimson);
-      font-weight: 700;
-    }
     .diagram {
+      position: relative;
       border: 1px solid var(--line);
       overflow-x: auto;
       margin: 1rem 0 0.5rem;
       background: #fff;
     }
+    .diagram svg.links {
+      position: absolute;
+      left: 0;
+      top: 0;
+      pointer-events: none;
+      z-index: 3;
+      overflow: visible;
+    }
     .pool { display: grid; min-width: max-content; }
+    .flow-grid {
+      align-items: stretch;
+      column-gap: 0.4rem;
+    }
+    .flow-grid.current { grid-template-columns: 156px repeat(27, max-content); }
+    .flow-grid .top { align-self: start; padding-top: 0.55rem; }
+    .fork-arms {
+      display: flex;
+      gap: 0.7rem;
+      align-items: flex-start;
+      position: relative;
+      padding-top: 12px;
+    }
+    .fork-arms::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 18%;
+      right: 18%;
+      border-top: 2px solid var(--crimson);
+    }
+    .arm {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.15rem;
+    }
+    .arm::before {
+      content: "";
+      width: 0;
+      height: 12px;
+      border-left: 2px solid var(--crimson);
+    }
+    .decision .node.end { max-width: 88px; }
+    .decision.hit {
+      grid-row: 1 / span 3;
+      background: #fff;
+      padding: 0.45rem 0.25rem 0.6rem;
+      border-radius: 6px;
+    }
+    .flow-grid .node.top,
+    .flow-grid .arrow.top { align-self: start; padding-top: 0.55rem; }
+    .flow-grid.future { grid-template-columns: 156px repeat(11, max-content); }
+    .decision {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.2rem;
+      z-index: 1;
+      justify-self: center;
+      align-self: start;
+      padding-top: 0.45rem;
+    }
+    .yn {
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: var(--crimson);
+      line-height: 1;
+    }
+    .yes-arrow { align-self: start; padding-top: 1.7rem; }
+    .branch-no {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.15rem;
+    }
+    .branch-no::before {
+      content: "";
+      width: 0;
+      height: 16px;
+      border-left: 2px solid var(--crimson);
+    }
+    .flow-grid .lane-name { grid-column: 1; align-self: stretch; z-index: 1; }
+    .flow-grid .rowbg {
+      grid-column: 1 / -1;
+      background: var(--lane);
+      border-bottom: 1px solid var(--line);
+      z-index: 0;
+    }
+    .flow-grid .node,
+    .flow-grid .arrow,
+    .flow-grid .bundle { align-self: center; z-index: 1; justify-self: center; }
+    .flow-grid .pin { justify-self: start; }
+    .bundle {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+    .spacer { width: 1.4rem; }
     .lane {
       display: grid;
       grid-template-columns: 150px 1fr;
       border-bottom: 1px solid var(--line);
-      min-height: 100px;
     }
     .lane:last-child { border-bottom: none; }
     .lane-name {
@@ -98,10 +188,12 @@
       display: flex;
       align-items: center;
       gap: 0.35rem;
-      padding: 0.85rem 1rem;
+      padding: 0.55rem 0.75rem;
       flex-wrap: nowrap;
     }
     .node {
+      position: relative;
+      z-index: 1;
       background: var(--box);
       border: 1.5px solid var(--ink);
       border-radius: 4px;
@@ -147,26 +239,28 @@
       font-size: 0.85rem;
       max-width: 52rem;
     }
-    .hop {
-      flex: 0 0 auto;
-      padding: 0.35rem 0.5rem;
-      border: 1.5px dashed var(--crimson);
-      border-radius: 4px;
+    .node.new {
+      border-color: var(--crimson);
       background: #fdf2f4;
-      color: var(--crimson);
-      font-size: 0.68rem;
-      font-weight: 700;
-      line-height: 1.25;
-      text-align: center;
-      max-width: 9rem;
-      white-space: normal;
     }
-    .hop em {
-      display: block;
-      font-style: normal;
-      font-weight: 600;
-      font-size: 0.62rem;
-      opacity: 0.9;
+    .changes {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.75rem;
+      max-width: 68rem;
+      margin: 0.5rem 0 0.25rem;
+    }
+    .change {
+      border: 1px solid var(--line);
+      border-top: 3px solid var(--crimson);
+      padding: 0.65rem 0.75rem;
+      font-size: 0.8rem;
+    }
+    .change b { display: block; font-size: 0.68rem; letter-spacing: 0.02em; color: var(--crimson); margin-bottom: 0.2rem; }
+    .change .was { color: var(--muted); }
+    .change .arr { color: var(--crimson); font-weight: 700; margin: 0.15rem 0; }
+    @media (max-width: 800px) {
+      .changes { grid-template-columns: 1fr; }
     }
     @media print {
       body { padding: 0.5rem; }
@@ -176,180 +270,248 @@
 </head>
 <body>
   <h1>Study Sector — Process Models</h1>
-  <p class="meta">How a student finds a study session today vs with the app. Read each row left → right. Pink dashed boxes mean “this step uses another row.”</p>
+  <p class="meta">Current process, then the same process once Study Sector is in place. Read each row left → right. The word on the arrow is that branch. A crimson arrow points at the block in the other row. Pink boxes are steps the product adds.</p>
   <div class="key">
     <span><i class="swatch start">Start / End</i> oval</span>
     <span><i class="swatch">Step</i> box</span>
+    <span><i class="swatch" style="border-color:#9e1b32;background:#fdf2f4">New</i> product step</span>
     <span><i class="swatch gate"></i> decision</span>
-    <span><i class="swatch hop">uses other row</i> handoff</span>
   </div>
 
   <h2>Current — without Study Sector</h2>
-  <p class="note">Lots of back-and-forth. The student checks many places and often still never gets a clear time, place, and topic.</p>
+  <p class="note">myBama has no study-session list, so that result goes straight to Blackboard. After that, No means the place did not have it. Yes means they got when, where, and topic. If they are free, they go. If they miss it, they try the next place. They give up only at the end.</p>
 
   <div class="diagram" aria-label="Current swimlane diagram">
-    <div class="pool">
-      <div class="lane">
-        <div class="lane-name">Student<small>looking for help</small></div>
-        <div class="lane-flow">
-          <div class="node start">1. Needs help in a class</div>
-          <span class="arrow">→</span>
-          <div class="node">2. Searches myBama</div>
-          <span class="arrow">→</span>
-          <div class="hop">Uses row below<em>myBama answers</em></div>
-          <span class="arrow">→</span>
-          <div class="node">3. Finds nothing useful</div>
-          <span class="arrow">→</span>
-          <div class="node">4. Opens Blackboard</div>
-          <span class="arrow">→</span>
-          <div class="hop">Uses row below<em>Blackboard answers</em></div>
-          <span class="arrow">→</span>
-          <div class="node">5. Digs through course pages</div>
-          <span class="arrow">→</span>
-          <div class="node">6. Checks the syllabus</div>
-          <span class="arrow">→</span>
-          <div class="hop">Uses row below<em>syllabus answers</em></div>
-          <span class="arrow">→</span>
-          <div class="node">7. Tries to remember what was said in class</div>
-          <span class="arrow">→</span>
-          <div class="node">8. Checks a dept / tutoring website</div>
-          <span class="arrow">→</span>
-          <div class="hop">Uses row below<em>website answers</em></div>
-          <span class="arrow">→</span>
-          <div class="node">9. Texts a classmate / group chat</div>
-          <span class="arrow">→</span>
-          <div class="hop">Uses Peer row<em>classmate answers</em></div>
-          <span class="arrow">→</span>
-          <div class="node">10. Waits (or asks someone else)</div>
-          <span class="arrow">→</span>
-          <div class="node gate"><span>11. Know when, where, and topic?</span></div>
-          <span class="arrow">→</span>
-          <div class="node gate"><span>12. Free at that time?</span></div>
-          <span class="arrow">→</span>
-          <div class="node end">13. Goes to the session</div>
-          <span class="arrow">/</span>
-          <div class="node end">Gives up / misses it</div>
+    <div class="pool flow-grid current">
+      <div class="rowbg" style="grid-row:1"></div>
+      <div class="rowbg" style="grid-row:2"></div>
+      <div class="rowbg" style="grid-row:3"></div>
+      <div class="lane-name" style="grid-row:1">Student<small>attending a session</small></div>
+      <div class="node start top" style="grid-row:1;grid-column:2">1. Needs help in a class</div>
+      <span class="arrow top" style="grid-row:1;grid-column:3">→</span>
+      <div class="node pin top" data-to="u-mybama" style="grid-row:1;grid-column:4">2. Searches myBama</div>
+      <span class="arrow top" style="grid-row:1;grid-column:5"><b class="yn">No list</b> →</span>
+      <div class="node pin top" id="s-bb" data-to="u-bb" style="grid-row:1;grid-column:6">3. Opens Blackboard</div>
+      <span class="arrow top" style="grid-row:1;grid-column:7">→</span>
+      <div class="node top" id="s-dig" style="grid-row:1;grid-column:8">4. Digs through course pages</div>
+      <span class="arrow top" style="grid-row:1;grid-column:9">→</span>
+      <div class="decision hit" style="grid-column:10">
+        <div class="node gate"><span>Found when, where, and topic?</span></div>
+        <div class="branch-no">
+          <span class="yn">Yes</span>
+          <div class="node gate"><span>Free at that time?</span></div>
+          <div class="fork-arms">
+            <div class="arm"><span class="yn">Yes</span><div class="node end">Goes</div></div>
+            <div class="arm"><span class="yn">No</span><div class="node" data-to="s-syl" data-side>Misses it</div></div>
+          </div>
         </div>
       </div>
-      <div class="lane">
-        <div class="lane-name">Peer / Classmate<small>when student asks</small></div>
-        <div class="lane-flow">
-          <div class="hop">From Student step 9</div>
-          <span class="arrow">→</span>
-          <div class="node">Gets the question</div>
-          <span class="arrow">→</span>
-          <div class="node">Tries to remember or look it up</div>
-          <span class="arrow">→</span>
-          <div class="node">Replies with details — or “idk”</div>
-          <span class="arrow">→</span>
-          <div class="hop">Back to Student step 10</div>
+      <span class="arrow yes-arrow" style="grid-row:1;grid-column:11"><b class="yn">No</b> →</span>
+      <div class="node pin top" id="s-syl" data-to="u-syl" style="grid-row:1;grid-column:12">5. Checks the syllabus</div>
+      <span class="arrow top" style="grid-row:1;grid-column:13">→</span>
+      <div class="decision hit" style="grid-column:14">
+        <div class="node gate" id="g-syl"><span>Found when, where, and topic?</span></div>
+        <div class="branch-no">
+          <span class="yn">Yes</span>
+          <div class="node gate"><span>Free at that time?</span></div>
+          <div class="fork-arms">
+            <div class="arm"><span class="yn">Yes</span><div class="node end">Goes</div></div>
+            <div class="arm"><span class="yn">No</span><div class="node" data-to="s-rem" data-side>Misses it</div></div>
+          </div>
         </div>
       </div>
-      <div class="lane">
-        <div class="lane-name">University sites<small>myBama, Blackboard, syllabus, dept pages</small></div>
-        <div class="lane-flow">
-          <div class="hop">From Student step 2</div>
-          <span class="arrow">→</span>
-          <div class="node">myBama: no study-session list</div>
-          <span class="arrow">→</span>
-          <div class="hop">From Student step 4</div>
-          <span class="arrow">→</span>
-          <div class="node">Blackboard: info buried or missing</div>
-          <span class="arrow">→</span>
-          <div class="hop">From Student step 6</div>
-          <span class="arrow">→</span>
-          <div class="node">Syllabus: may skip time / room / topic</div>
-          <span class="arrow">→</span>
-          <div class="hop">From Student step 8</div>
-          <span class="arrow">→</span>
-          <div class="node">Dept page: hard to find or incomplete</div>
+      <span class="arrow yes-arrow" style="grid-row:1;grid-column:15"><b class="yn">No</b> →</span>
+      <div class="node top" id="s-rem" style="grid-row:1;grid-column:16">6. Tries to remember what was said in class</div>
+      <span class="arrow top" style="grid-row:1;grid-column:17">→</span>
+      <div class="decision hit" style="grid-column:18">
+        <div class="node gate"><span>Found when, where, and topic?</span></div>
+        <div class="branch-no">
+          <span class="yn">Yes</span>
+          <div class="node gate"><span>Free at that time?</span></div>
+          <div class="fork-arms">
+            <div class="arm"><span class="yn">Yes</span><div class="node end">Goes</div></div>
+            <div class="arm"><span class="yn">No</span><div class="node" data-to="s-dept" data-side>Misses it</div></div>
+          </div>
         </div>
       </div>
+      <span class="arrow yes-arrow" style="grid-row:1;grid-column:19"><b class="yn">No</b> →</span>
+      <div class="node pin top" id="s-dept" data-to="u-dept" style="grid-row:1;grid-column:20">7. Checks a dept / tutoring website</div>
+      <span class="arrow top" style="grid-row:1;grid-column:21">→</span>
+      <div class="decision hit" style="grid-column:22">
+        <div class="node gate" id="g-dept"><span>Found when, where, and topic?</span></div>
+        <div class="branch-no">
+          <span class="yn">Yes</span>
+          <div class="node gate"><span>Free at that time?</span></div>
+          <div class="fork-arms">
+            <div class="arm"><span class="yn">Yes</span><div class="node end">Goes</div></div>
+            <div class="arm"><span class="yn">No</span><div class="node" data-to="s-text" data-side>Misses it</div></div>
+          </div>
+        </div>
+      </div>
+      <span class="arrow yes-arrow" style="grid-row:1;grid-column:23"><b class="yn">No</b> →</span>
+      <div class="node pin top" id="s-text" data-to="p-gets" style="grid-row:1;grid-column:24">8. Texts a classmate / group chat</div>
+      <span class="arrow top" style="grid-row:1;grid-column:25">→</span>
+      <div class="node top" id="s-wait" style="grid-row:1;grid-column:26">9. Waits (or asks someone else)</div>
+      <span class="arrow top" style="grid-row:1;grid-column:27">→</span>
+      <div class="decision hit" style="grid-column:28">
+        <div class="node gate"><span>Found when, where, and topic?</span></div>
+        <div class="fork-arms">
+          <div class="arm">
+            <span class="yn">No</span>
+            <div class="node end">Gives up</div>
+          </div>
+          <div class="arm">
+            <span class="yn">Yes</span>
+            <div class="node gate"><span>Free at that time?</span></div>
+            <div class="fork-arms">
+              <div class="arm"><span class="yn">No</span><div class="node">Misses it</div><span class="arrow">↓</span><div class="node end">Gives up</div></div>
+              <div class="arm"><span class="yn">Yes</span><div class="node end">Goes</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="lane-name" style="grid-row:2">University sites<small>myBama, Blackboard, syllabus, dept pages</small></div>
+      <div class="node pin" id="u-mybama" style="grid-row:2;grid-column:4">myBama: no study-session list</div>
+      <span class="arrow" style="grid-row:2;grid-column:5">→</span>
+      <div class="node pin" id="u-bb" data-to="s-dig" data-side style="grid-row:2;grid-column:6">Blackboard: sometimes posted in the course</div>
+      <div class="node pin" id="u-syl" data-to="g-syl" data-side style="grid-row:2;grid-column:12">Syllabus: time, room, and topic — or not</div>
+      <div class="node pin" id="u-dept" data-to="g-dept" data-side style="grid-row:2;grid-column:20">Dept page: hours are posted, page is easy to miss</div>
+
+      <div class="lane-name" style="grid-row:3">Peer / Classmate<small>when student asks</small></div>
+      <div class="bundle" style="grid-row:3;grid-column:24">
+        <div class="node" id="p-gets">Gets the question</div>
+        <span class="arrow">→</span>
+        <div class="node">Tries to remember or look it up</div>
+        <span class="arrow">→</span>
+        <div class="node" data-to="s-wait">Replies with details — or “idk”</div>
+      </div>
+    </div>
+  </div>
+
+  <h2>What Study Sector changes</h2>
+  <div class="changes">
+    <div class="change">
+      <b>Finding it</b>
+      <div class="was">myBama, Blackboard, the syllabus, what was said in class, a department page, then a classmate.</div>
+      <div class="arr">→</div>
+      <div>One list. When, where, and topic are on the session.</div>
+    </div>
+    <div class="change">
+      <b>Deciding to go</b>
+      <div class="was">Text a classmate. Wait. Maybe still don’t know if you can go.</div>
+      <div class="arr">→</div>
+      <div>RSVP on the session. A note for the person running it is optional.</div>
+    </div>
+    <div class="change">
+      <b>Showing up</b>
+      <div class="was">If they miss one, they keep looking. They give up only at the end.</div>
+      <div class="arr">→</div>
+      <div>They RSVP and go. The session already lists when, where, and topic.</div>
     </div>
   </div>
 
   <h2>Future — with Study Sector</h2>
-  <p class="note">Same goal, fewer places to check. Official sessions still come from university sites, but the student finds them in the app instead of hunting each site.</p>
+  <p class="note">Same student, now able to attend. They open one list instead of the hunt, see when, where, and topic, RSVP, and go. The department puts those sessions on the list. Pink steps are what the product adds.</p>
 
   <div class="diagram" aria-label="Future swimlane diagram">
-    <div class="pool">
-      <div class="lane">
-        <div class="lane-name">Student<small>looking for help</small></div>
-        <div class="lane-flow">
-          <div class="node start">1. Needs help in a class</div>
-          <span class="arrow">→</span>
-          <div class="node">2. Opens Study Sector</div>
-          <span class="arrow">→</span>
-          <div class="hop">Uses Study Sector row<em>app loads list</em></div>
-          <span class="arrow">→</span>
-          <div class="node">3. Sees recommended sessions</div>
-          <span class="arrow">→</span>
-          <div class="node gate"><span>4. Search, ask Schedule, or Publish?</span></div>
-          <span class="arrow">→</span>
-          <div class="node">5a. Types class / filters</div>
-          <span class="arrow">/</span>
-          <div class="node">5b. Asks + uploads schedule photo</div>
-          <span class="arrow">/</span>
-          <div class="node">5c. Fills publish form + confirms</div>
-          <span class="arrow">→</span>
-          <div class="hop">Uses Study Sector row<em>app returns results</em></div>
-          <span class="arrow">→</span>
-          <div class="node">6. Opens a session</div>
-          <span class="arrow">→</span>
-          <div class="hop">Uses Study Sector row<em>app shows details</em></div>
-          <span class="arrow">→</span>
-          <div class="node">7. Reads when</div>
-          <span class="arrow">→</span>
-          <div class="node">8. Reads where</div>
-          <span class="arrow">→</span>
-          <div class="node">9. Reads topic</div>
-          <span class="arrow">→</span>
-          <div class="node gate"><span>10. Going?</span></div>
-          <span class="arrow">→</span>
-          <div class="node">11. Hits RSVP</div>
-          <span class="arrow">→</span>
-          <div class="hop">Uses Study Sector row<em>app saves RSVP</em></div>
-          <span class="arrow">→</span>
-          <div class="node end">12. Goes to the session</div>
-        </div>
+    <div class="pool flow-grid future">
+      <div class="rowbg" style="grid-row:1"></div>
+      <div class="rowbg" style="grid-row:2"></div>
+      <div class="rowbg" style="grid-row:3"></div>
+      <div class="lane-name" style="grid-row:1">Student<small>attending a session</small></div>
+      <div class="node start pin" style="grid-row:1;grid-column:2">1. Needs help in a class</div>
+      <span class="arrow" style="grid-row:1;grid-column:3">→</span>
+      <div class="node new pin" data-to="ss-show" style="grid-row:1;grid-column:4">2. Opens Study Sector</div>
+      <span class="arrow" style="grid-row:1;grid-column:5">→</span>
+      <div class="node new pin" id="s-sees" style="grid-row:1;grid-column:6">3. Sees when, where, and topic</div>
+      <span class="arrow" style="grid-row:1;grid-column:7">→</span>
+      <div class="decision" style="grid-row:1;grid-column:8">
+        <div class="node gate"><span>4. Going?</span></div>
+        <div class="branch-no"><span class="yn">No</span><div class="node end">Doesn’t go</div></div>
       </div>
-      <div class="lane">
-        <div class="lane-name">Study Sector<small>the app</small></div>
-        <div class="lane-flow">
-          <div class="hop">From Student step 2</div>
-          <span class="arrow">→</span>
-          <div class="node">Opens Search</div>
-          <span class="arrow">→</span>
-          <div class="node">Shows recommended sessions</div>
-          <span class="arrow">→</span>
-          <div class="hop">From Student step 5</div>
-          <span class="arrow">→</span>
-          <div class="node">Runs search / schedule match</div>
-          <span class="arrow">/</span>
-          <div class="node">Saves a published session</div>
-          <span class="arrow">→</span>
-          <div class="hop">From Student step 6</div>
-          <span class="arrow">→</span>
-          <div class="node">Shows when, where, topic</div>
-          <span class="arrow">→</span>
-          <div class="hop">From Student step 11</div>
-          <span class="arrow">→</span>
-          <div class="node">Saves the RSVP</div>
-        </div>
-      </div>
-      <div class="lane">
-        <div class="lane-name">University sites<small>still create Official sessions</small></div>
-        <div class="lane-flow">
-          <div class="node">TA / dept still runs Official sessions</div>
-          <span class="arrow">→</span>
-          <div class="node">Still posts details on their own pages</div>
-          <span class="arrow">→</span>
-          <div class="hop">Sends Official sessions into Study Sector</div>
-          <span class="arrow">→</span>
-          <div class="node">Student does not hunt these sites to discover</div>
-        </div>
-      </div>
+      <span class="arrow yes-arrow" style="grid-row:1;grid-column:9"><b class="yn">Yes</b> →</span>
+      <div class="node new pin" data-to="ss-save" style="grid-row:1;grid-column:10">5. RSVPs</div>
+      <span class="arrow" style="grid-row:1;grid-column:11">→</span>
+      <div class="node end pin" id="s-goes" style="grid-row:1;grid-column:12">6. Goes to the session</div>
+
+      <div class="lane-name" style="grid-row:2">Study Sector<small>replaces the hunt and the classmate text</small></div>
+      <div class="node new pin" id="ss-show" data-to="s-sees" data-side style="grid-row:2;grid-column:4">Shows when, where, and topic</div>
+      <div class="node new pin" id="ss-save" data-to="s-goes" data-side style="grid-row:2;grid-column:10">Saves the RSVP</div>
+
+      <div class="lane-name" style="grid-row:3">Department<small>puts its sessions on the list</small></div>
+      <div class="node new pin" style="grid-row:3;grid-column:2">Adds its sessions</div>
+      <span class="arrow" style="grid-row:3;grid-column:3">→</span>
+      <div class="node new pin" data-to="ss-show" style="grid-row:3;grid-column:4">When, where, topic</div>
     </div>
   </div>
+<script>
+(function () {
+  function box(el, root) {
+    var er = el.getBoundingClientRect();
+    var rr = root.getBoundingClientRect();
+    return {
+      left: er.left - rr.left + root.scrollLeft,
+      top: er.top - rr.top + root.scrollTop,
+      right: er.right - rr.left + root.scrollLeft,
+      bottom: er.bottom - rr.top + root.scrollTop,
+      cx: er.left - rr.left + root.scrollLeft + er.width / 2
+    };
+  }
+
+  function draw() {
+    document.querySelectorAll(".diagram").forEach(function (diagram, n) {
+      var prev = diagram.querySelector("svg.links");
+      if (prev) prev.remove();
+      var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.setAttribute("class", "links");
+      svg.setAttribute("width", diagram.scrollWidth);
+      svg.setAttribute("height", diagram.scrollHeight);
+      var mid = "ah" + n;
+      svg.innerHTML =
+        '<defs><marker id="' + mid + '" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto">' +
+        '<path d="M0,0 L9,4.5 L0,9 Z" fill="#9E1B32"/></marker></defs>';
+      diagram.appendChild(svg);
+      diagram.querySelectorAll("[data-to]").forEach(function (src) {
+        var dst = document.getElementById(src.getAttribute("data-to"));
+        if (!dst) return;
+        var a = box(src, diagram);
+        var b = box(dst, diagram);
+        var down = b.top > a.top;
+        var y1 = down ? a.bottom : a.top;
+        var y2 = (down ? b.top : b.bottom) + (down ? -7 : 7);
+        var x1 = a.cx;
+        var x2 = b.cx;
+        var d;
+        if (src.hasAttribute("data-side") && !down) {
+          var yA = (a.top + a.bottom) / 2;
+          var yB = (b.top + b.bottom) / 2;
+          var right = x2 >= x1;
+          var xA = right ? a.right : a.left;
+          var xB = (right ? b.left : b.right) + (right ? -8 : 8);
+          var xV = right ? xB - 18 : xB + 18;
+          d = "M" + xA + "," + yA + " L" + xV + "," + yA + " L" + xV + "," + yB + " L" + xB + "," + yB;
+        } else if (Math.abs(x1 - x2) < 90) {
+          var x = (x1 + x2) / 2;
+          d = "M" + x + "," + y1 + " L" + x + "," + y2;
+        } else {
+          var midY = (y1 + y2) / 2;
+          d = "M" + x1 + "," + y1 + " L" + x1 + "," + midY + " L" + x2 + "," + midY + " L" + x2 + "," + y2;
+        }
+        var path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        path.setAttribute("d", d);
+        path.setAttribute("fill", "none");
+        path.setAttribute("stroke", "#9E1B32");
+        path.setAttribute("stroke-width", "1.75");
+        path.setAttribute("marker-end", "url(#" + mid + ")");
+        svg.appendChild(path);
+      });
+    });
+  }
+
+  window.addEventListener("load", draw);
+  window.addEventListener("resize", draw);
+})();
+</script>
 </body>
 </html>

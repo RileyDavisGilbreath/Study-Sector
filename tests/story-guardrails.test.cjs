@@ -97,7 +97,7 @@ run("attended report only after RSVP + session start", () => {
   assert.ok(startedRow.includes("CH 101"));
   assert.ok(startedRow.includes("Exam 2 Stoichiometry Review"));
   assert.ok(startedRow.includes('data-attended-report="ch101"'));
-  assert.ok(startedRow.includes("Attended"));
+  assert.ok(startedRow.includes("You went"));
   assert.ok(startedRow.includes("Last updated"));
 
   app.addRsvp("py211");

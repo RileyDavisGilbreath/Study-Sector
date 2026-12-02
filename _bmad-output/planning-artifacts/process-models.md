@@ -1,12 +1,10 @@
 # Process Models: Finding & Attending a Study Session
 
-Open **`process-models.html`** in a browser (two swimlane diagrams: Current + Future).
+Open **`process-models.html`**. Two swimlanes: current, then with Study Sector. Pink steps are what the product adds.
 
-Point of the diagrams: **step count**. Current spreads discovery across ~10 hunt steps; Future collapses discovery into the app.
-
-| | Current | Future |
+| | Current | With Study Sector |
 |---|---|---|
-| Lanes | Student, Peer, University Channels | Student, Study Sector, University Channels |
-| Discovery | myBama → Blackboard → syllabus → recall → dept → peers… | Open app → recommend → Search / Schedule / Publish |
-| University Channels | Student checks each one | Feed Official into the app (background) |
-| Commit | Informal | RSVP → attend |
+| Finding it | myBama, Blackboard, syllabus, class, department page, then a classmate | One list. When, where, and topic are on the session. |
+| Deciding to go | Text a classmate and wait | RSVP on the session |
+| Running one | Announce in class or a group chat, then find a duplicate | Department list is up first. The host sees it, then posts. |
+| Who attends | Student checks one place at a time. If they are free, they go. If they miss it, they try the next place. They give up only at the end. | Same student opens the list, sees when, where, and topic, RSVPs, and goes. |

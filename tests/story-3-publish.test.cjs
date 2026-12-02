@@ -87,7 +87,7 @@ run("validation blocks empty required fields", () => {
     ),
     false
   );
-  assert.strictEqual(root._errors.title.textContent, "The session name is required.");
+  assert.strictEqual(root._errors.title.textContent, "The class is required.");
   assert.strictEqual(root._errors.name.textContent, "The class is required.");
   assert.strictEqual(root._errors.where.textContent, "The location is required.");
   assert.strictEqual(
@@ -178,7 +178,7 @@ run("publish.html has date and start/end/location selects", () => {
   assert.ok(html.includes("data-published-list"));
   assert.ok(html.includes("Your published sessions"));
   assert.ok(html.includes("Look right?"));
-  assert.ok(html.includes("Publish session"));
+  assert.ok(html.includes("Post session"));
   assert.ok(html.includes("data-publish-honor"));
   assert.ok(html.includes("honor code"));
 });

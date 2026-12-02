@@ -91,7 +91,8 @@ function drawEntity(name, cx, cy, attrs, startDeg) {
     svg,
     x: cx,
     y: cy,
-    attach: Math.max(box.w, box.h) / 2 + 10,
+    hw: box.w / 2,
+    hy: box.h / 2,
     extent: radius + maxRx + 24,
   };
 }
@@ -111,29 +112,63 @@ function link(x1, y1, x2, y2) {
 function rim(ent, tx, ty) {
   const dx = tx - ent.x;
   const dy = ty - ent.y;
-  const len = Math.sqrt(dx * dx + dy * dy) || 1;
+  const len = Math.hypot(dx, dy) || 1;
+  let t = Infinity;
+  if (dx !== 0) t = Math.min(t, ent.hw / Math.abs(dx));
+  if (dy !== 0) t = Math.min(t, ent.hy / Math.abs(dy));
   return {
-    x: ent.x + (dx / len) * ent.attach,
-    y: ent.y + (dy / len) * ent.attach,
+    x: ent.x + dx * t + (dx / len) * 7,
+    y: ent.y + dy * t + (dy / len) * 7,
   };
 }
 
-function leg(ent, tx, ty) {
+// Crow's foot at the entity. Inner mark = maximum, outer mark = minimum.
+// min: "0" circle, "1" bar. max: "1" bar, "N" foot.
+function mark(ent, tx, ty, min, max) {
   const p = rim(ent, tx, ty);
-  return link(p.x, p.y, tx, ty);
-}
+  const dx = tx - ent.x;
+  const dy = ty - ent.y;
+  const len = Math.hypot(dx, dy) || 1;
+  const ux = dx / len;
+  const uy = dy / len;
+  const px = -uy;
+  const py = ux;
+  const stroke = `stroke="#9E1B32" stroke-width="2.15" stroke-linecap="round"`;
+  let svg = "";
+  const barH = 9;
 
-/*
-        COURSE ----for---- SESSION ----hosts---- LOCATION
-                         |
-                       makes
-                         |
-  ENROLLMENT --enrolls-- STUDENT ----shares---- SCHEDULE_SHARE
-                    /    |    \                      |
-                RSVPs  reports \                    has
-                  |      |      \                    |
-                RSVP   REPORT    (shares)      FREE_BUSY_BLOCK
-*/
+  function bar(d) {
+    const x = p.x + ux * d;
+    const y = p.y + uy * d;
+    svg += `<line x1="${x - px * barH}" y1="${y - py * barH}" x2="${x + px * barH}" y2="${y + py * barH}" ${stroke}/>\n`;
+  }
+  function circle(d) {
+    const x = p.x + ux * d;
+    const y = p.y + uy * d;
+    svg += `<circle cx="${x}" cy="${y}" r="5.5" fill="#fff" stroke="#9E1B32" stroke-width="2.15"/>\n`;
+  }
+  function foot(heel, toe) {
+    const hx = p.x + ux * heel;
+    const hy = p.y + uy * heel;
+    for (const s of [-8, 0, 8]) {
+      svg += `<line x1="${hx}" y1="${hy}" x2="${p.x + ux * toe + px * s}" y2="${p.y + uy * toe + py * s}" ${stroke}/>\n`;
+    }
+  }
+
+  let outer;
+  if (max === "N") {
+    foot(18, 2);
+    outer = 18;
+  } else {
+    bar(4);
+    outer = 4;
+  }
+  if (min === "0") circle(outer + 13);
+  else bar(outer + 12);
+  outer += min === "0" ? 19 : 12;
+
+  return { svg, x: p.x + ux * (outer + 6), y: p.y + uy * (outer + 6) };
+}
 
 const E = {};
 let entitySvg = "";
@@ -142,122 +177,160 @@ function add(key, name, x, y, attrs, startDeg) {
   entitySvg += E[key].svg;
 }
 
-add("course", "COURSE", 240, 200, [{ label: "code", key: true }], -90);
-add("session", "SESSION", 860, 200, [
-  { label: "id", key: true },
-  { label: "name" },
-  { label: "kind" },
-], -90);
-add("location", "LOCATION", 1480, 200, [{ label: "name", key: true }], -90);
-
+add("course", "COURSE", 460, 520, [{ label: "code", key: true }], 180);
 add(
-  "enrollment",
-  "ENROLLMENT",
-  240,
-  620,
+  "session",
+  "SESSION",
+  1280,
+  520,
   [
-    { label: "student_email", key: true },
-    { label: "course_code", key: true },
+    { label: "id", key: true },
+    { label: "name" },
+    { label: "kind" },
+    { label: "format" },
+    { label: "when" },
+    { label: "topic" },
+    { label: "maker" },
   ],
-  180
+  -90
 );
-add("student", "STUDENT", 860, 620, [{ label: "email", key: true }], 180);
-
+add("location", "LOCATION", 2140, 520, [{ label: "name", key: true }], 0);
+add("student", "STUDENT", 1280, 1320, [{ label: "email", key: true }], 90);
 add(
   "rsvp",
   "RSVP",
-  400,
-  1000,
-  [
-    { label: "student_email", key: true },
-    { label: "session_id", key: true },
-  ],
-  0
-);
-add(
-  "report",
-  "REPORT",
-  860,
-  1000,
-  [
-    { label: "student_email", key: true },
-    { label: "session_id", key: true },
-  ],
-  0
-);
-add(
-  "schedule",
-  "SCHEDULE_SHARE",
+  520,
   1320,
-  1000,
   [
-    { label: "id", key: true },
-    { label: "mode" },
+    { label: "student", key: true },
+    { label: "session", key: true },
+    { label: "question" },
   ],
   180
 );
-
+add("schedule", "SCHEDULE", 2040, 1320, [{ label: "mode" }], 0);
 add(
-  "freebusy",
-  "FREE_BUSY_BLOCK",
-  1320,
-  1360,
+  "block",
+  "FREE / BUSY",
+  2040,
+  1860,
   [
-    { label: "id", key: true },
     { label: "label" },
+    { label: "start" },
+    { label: "end" },
   ],
   0
 );
 
 const D = {
-  for: { x: 550, y: 200, label: "for" },
-  hosts: { x: 1170, y: 200, label: "hosts" },
-  makes: { x: 860, y: 400, label: "makes" },
-  enrolls: { x: 550, y: 620, label: "enrolls" },
-  rsvps: { x: 630, y: 810, label: "RSVPs" },
-  reports: { x: 860, y: 810, label: "reports" },
-  shares: { x: 1090, y: 810, label: "shares" },
-  has: { x: 1320, y: 1180, label: "has" },
+  enrolls: { x: 860, y: 980, label: "enrolls" },
+  offers: { x: 870, y: 520, label: "offers" },
+  at: { x: 1710, y: 520, label: "held at" },
+  makes: { x: 1280, y: 920, label: "posts" },
+  rsvps: { x: 900, y: 1320, label: "RSVPs" },
+  about: { x: 700, y: 780, label: "about" },
+  reports: { x: 1660, y: 980, label: "reports" },
+  shares: { x: 1660, y: 1320, label: "shares" },
+  has: { x: 2040, y: 1590, label: "has" },
 };
 
 let lineSvg = "";
+let cardSvg = "";
 
-// Top
-lineSvg += leg(E.course, D.for.x, D.for.y) + leg(E.session, D.for.x, D.for.y);
-lineSvg += leg(E.session, D.hosts.x, D.hosts.y) + leg(E.location, D.hosts.x, D.hosts.y);
+function rel(a, b, d, minA, maxA, minB, maxB) {
+  const ma = mark(E[a], d.x, d.y, minA, maxA);
+  const mb = mark(E[b], d.x, d.y, minB, maxB);
+  lineSvg += link(ma.x, ma.y, d.x, d.y) + link(mb.x, mb.y, d.x, d.y);
+  cardSvg += ma.svg + mb.svg;
+}
 
-// makes (vertical under SESSION ↔ STUDENT)
-lineSvg += leg(E.session, D.makes.x, D.makes.y) + leg(E.student, D.makes.x, D.makes.y);
-
-// enrolls: STUDENT ↔ ENROLLMENT (course is the course_code key on ENROLLMENT)
-lineSvg += leg(E.enrollment, D.enrolls.x, D.enrolls.y);
-lineSvg += leg(E.student, D.enrolls.x, D.enrolls.y);
-
-// RSVP / REPORT hang off STUDENT (session is the session_id key — no crossing line)
-lineSvg += leg(E.student, D.rsvps.x, D.rsvps.y) + leg(E.rsvp, D.rsvps.x, D.rsvps.y);
-lineSvg +=
-  leg(E.student, D.reports.x, D.reports.y) + leg(E.report, D.reports.x, D.reports.y);
-
-lineSvg += leg(E.student, D.shares.x, D.shares.y) + leg(E.schedule, D.shares.x, D.shares.y);
-
-lineSvg += leg(E.schedule, D.has.x, D.has.y) + leg(E.freebusy, D.has.x, D.has.y);
+rel("course", "session", D.offers, "1", "1", "0", "N");
+rel("session", "location", D.at, "0", "N", "1", "1");
+rel("student", "course", D.enrolls, "0", "N", "0", "N");
+rel("student", "session", D.makes, "0", "1", "0", "N");
+rel("student", "rsvp", D.rsvps, "1", "1", "0", "N");
+rel("rsvp", "session", D.about, "0", "N", "1", "1");
+rel("student", "session", D.reports, "0", "N", "0", "N");
+rel("student", "schedule", D.shares, "1", "1", "0", "1");
+rel("schedule", "block", D.has, "1", "1", "0", "N");
 
 let diamondSvg = "";
 for (const d of Object.values(D)) diamondSvg += drawDiamond(d.x, d.y, d.label);
 
 const all = Object.values(E);
-const svgW = Math.ceil(Math.max.apply(null, all.map((e) => e.x + e.extent)) + 50);
-const svgH = Math.ceil(Math.max.apply(null, all.map((e) => e.y + e.extent)) + 50);
+const svgW = Math.ceil(
+  Math.max.apply(
+    null,
+    all.map((e) => e.x + e.extent)
+  ) + 80
+);
+const svgH =
+  Math.ceil(
+    Math.max.apply(
+      null,
+      all.map((e) => e.y + e.extent)
+    )
+  ) + 210;
+
+const assumptions = [
+  "Assumptions",
+  "Official sessions have no maker. Student-run sessions have one. Overview or Drop-in is only for Official sessions.",
+  "A student may RSVP with a note for the person running the session. A schedule share is optional and is not required to find, post, or reserve a session.",
+  "The schedule photo is not stored. A share keeps free and busy times only — not a name, campus ID, or classrooms.",
+  "The demo signs in one student. This model allows many.",
+];
+let note = "";
+assumptions.forEach((line, i) => {
+  note += `<text x="48" y="${svgH - 150 + i * 28}" font-family="Segoe UI, Arial, sans-serif" font-size="${i === 0 ? 16 : 15}" font-weight="${i === 0 ? 700 : 400}" fill="#111">${esc(line)}</text>\n`;
+});
+
+function legendSvg() {
+  const y = 112;
+  const stroke = `stroke="#9E1B32" stroke-width="2.15" stroke-linecap="round"`;
+  function sample(x, min, max, label) {
+    let s = `<line x1="${x}" y1="${y}" x2="${x + 8}" y2="${y}" stroke="#222" stroke-width="1.75"/>\n`;
+    let cursor = x + 16;
+    if (min === "0") {
+      s += `<circle cx="${cursor}" cy="${y}" r="5.5" fill="#fff" stroke="#9E1B32" stroke-width="2.15"/>\n`;
+      cursor += 14;
+    } else {
+      s += `<line x1="${cursor}" y1="${y - 9}" x2="${cursor}" y2="${y + 9}" ${stroke}/>\n`;
+      cursor += 12;
+    }
+    if (max === "N") {
+      const heel = cursor;
+      const toe = cursor + 16;
+      for (const off of [-8, 0, 8]) {
+        s += `<line x1="${heel}" y1="${y}" x2="${toe}" y2="${y + off}" ${stroke}/>\n`;
+      }
+      cursor = toe + 8;
+    } else {
+      s += `<line x1="${cursor}" y1="${y - 9}" x2="${cursor}" y2="${y + 9}" ${stroke}/>\n`;
+      cursor += 10;
+    }
+    s += `<text x="${cursor}" y="${y}" dominant-baseline="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14" fill="#333">${esc(label)}</text>\n`;
+    return s;
+  }
+  return (
+    sample(48, "1", "1", "exactly one") +
+    sample(310, "0", "1", "zero or one") +
+    sample(580, "1", "N", "one or many") +
+    sample(890, "0", "N", "zero or many")
+  );
+}
 
 const svg =
   `<?xml version="1.0" encoding="UTF-8"?>\n` +
   `<svg xmlns="http://www.w3.org/2000/svg" width="${svgW}" height="${svgH}" viewBox="0 0 ${svgW} ${svgH}">\n` +
   `<rect width="${svgW}" height="${svgH}" fill="#fff"/>\n` +
-  `<text x="36" y="44" font-family="Segoe UI, Arial, sans-serif" font-size="28" font-weight="700" fill="#111">Study Sector — Chen ER Diagram</text>\n` +
-  `<text x="36" y="72" font-family="Segoe UI, Arial, sans-serif" font-size="14" fill="#555">Simplified view — pink underlined ovals are keys; Session shows a few extra fields</text>\n` +
+  `<text x="40" y="46" font-family="Segoe UI, Arial, sans-serif" font-size="28" font-weight="700" fill="#111">Study Sector — ER diagram</text>\n` +
+  `<text x="40" y="78" font-family="Segoe UI, Arial, sans-serif" font-size="15" fill="#444">Rectangle = entity. Diamond = relationship. Underlined oval = key. Marks sit on the line at the entity: inner = maximum, outer = minimum.</text>\n` +
+  legendSvg() +
   lineSvg +
   diamondSvg +
   entitySvg +
+  cardSvg +
+  note +
   `</svg>\n`;
 
 fs.writeFileSync(path.join(__dirname, "erd-chen-full.svg"), svg, "utf8");
@@ -269,8 +342,16 @@ try {
     path.join(os.tmpdir(), "chen-resvg/node_modules/@resvg/resvg-js")
   );
   const r = new Resvg(svg, { fitTo: { mode: "width", value: 3400 } });
-  fs.writeFileSync(path.join(__dirname, "erd-chen-full.png"), r.render().asPng());
-  console.log("wrote erd-chen-full.png");
+  const png = r.render().asPng();
+  const dest = path.join(__dirname, "erd-chen-full.png");
+  try {
+    fs.writeFileSync(dest, png);
+    console.log("wrote erd-chen-full.png");
+  } catch (e) {
+    const alt = path.join(__dirname, "erd-chen.png");
+    fs.writeFileSync(alt, png);
+    console.log("erd-chen-full.png locked, wrote", alt);
+  }
 } catch (err) {
   console.log("png skipped:", err.message);
 }

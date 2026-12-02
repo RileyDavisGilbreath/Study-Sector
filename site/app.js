@@ -102,6 +102,30 @@
     }
   }
 
+  function sessionNameOptions(data) {
+    return classNames(data).slice().sort();
+  }
+
+  function fillPublishNames(root, data) {
+    var select = root.querySelector("[data-publish-title]");
+    if (!select || select.tagName !== "SELECT") return;
+    var current = select.value;
+    var names = sessionNameOptions(data);
+    if (!names.length) return;
+    var html = '<option value="">Select a class</option>';
+    names.forEach(function (name) {
+      html +=
+        '<option value="' +
+        escapeHtml(name) +
+        '"' +
+        (current === name ? " selected" : "") +
+        ">" +
+        escapeHtml(name) +
+        "</option>";
+    });
+    select.innerHTML = html;
+  }
+
   function composePublishWhen(dateValue, start, end, ampm) {
     dateValue = String(dateValue || "").trim();
     start = String(start || "").trim();
@@ -146,9 +170,11 @@
     var match = availability.find(function (opt) {
       return opt.name === where;
     });
+    var course = ((root.querySelector("[data-publish-title]") || {}).value || "").trim();
     return {
-      name: ((root.querySelector("[data-publish-title]") || {}).value || "").trim(),
-      course: ((root.querySelector("[data-publish-name]") || {}).value || "").trim(),
+      name: course,
+      format: ((root.querySelector("[data-publish-format]") || {}).value || "").trim(),
+      course: course,
       date: dateValue,
       start: String(start).trim(),
       end: String(end).trim(),
@@ -180,7 +206,7 @@
       }
       ok = false;
     }
-    if (!fields.name) fail("title", "The session name is required.");
+    if (!fields.name && !fields.course) fail("title", "The class is required.");
     if (!fields.course) fail("name", "The class is required.");
     if (!fields.date || !fields.start || !fields.end || !fields.ampm || !fields.when) {
       fail("when", "Date, start, end, and AM/PM are required.");
@@ -201,6 +227,10 @@
       id: newSessionId(data),
       kind: "Student-run",
       name: fields.name || fields.course,
+      format:
+        fields.format === "Overview" || fields.format === "Drop-in"
+          ? fields.format
+          : undefined,
       course: fields.course,
       when: fields.when,
       where: fields.where,
@@ -293,7 +323,7 @@
     var mine = myPublishedSessions(data);
     if (mine.length === 0) {
       mount.innerHTML =
-        '<p class="published-empty">No published sessions yet. Publish one above.</p>';
+        '<p class="published-empty">Nothing posted yet. Post one above.</p>';
       return;
     }
     mount.innerHTML = mine
@@ -362,7 +392,7 @@
 
   function rsvpStatusLabel(session, data) {
     if (!session || !hasRsvp(session.id)) return null;
-    if (isSessionOver(session, data && data.now)) return "Attended";
+    if (isSessionOver(session, data && data.now)) return "You went";
     if (isSessionStarted(session, data && data.now)) return "In progress";
     return "You're going";
   }
@@ -562,9 +592,9 @@
 
   var SCHEDULE_PHOTO_NOTE = "This match does not read the photo.";
   var SCHEDULE_MANUAL_NOTE = "Matches use the free times you entered.";
-  var SCHEDULE_NEEDS_DAY = "The schedule needs a day.";
+  var SCHEDULE_NEEDS_DAY = "Add a day, like Thursday.";
   var SCHEDULE_NEEDS_PHOTO =
-    "Add a schedule photo or enter free times to see Sessions that fit your question.";
+    "Add a photo or enter free times to see sessions that fit.";
   var SCHEDULE_NO_MATCH = "No good match.";
   var SCHEDULE_DAY_TOKEN =
     "(Mon(?:day)?|Tue(?:sday)?|Wed(?:nesday)?|Thu(?:rsday)?|Fri(?:day)?|Sat(?:urday)?|Sun(?:day)?)";
@@ -632,7 +662,7 @@
     return "Fits your free time: " + q;
   }
 
-  var SCHEDULE_CLASH_LINE = "Clashes with your schedule";
+  var SCHEDULE_CLASH_LINE = "Overlaps a busy block";
 
   function myClasses(data) {
     var list = data && Array.isArray(data.classes) ? data.classes : [];
@@ -1149,7 +1179,7 @@
         if (s && s.id) byId[s.id] = s;
       });
       return {
-        heading: "Attended",
+        heading: "My RSVPs",
         sessions: rsvps
           .map(function (id) {
             return byId[id];
@@ -1867,15 +1897,15 @@
     var list = root.querySelector("[data-confirm-list]");
     if (!list) return;
     list.innerHTML =
-      "<div><dt>Session name</dt><dd>" +
-      escapeHtml(fields.name || "") +
-      "</dd></div><div><dt>Class</dt><dd>" +
-      escapeHtml(fields.course) +
+      "<div><dt>Class</dt><dd>" +
+      escapeHtml(fields.course || fields.name || "") +
+      "</dd></div><div><dt>Format</dt><dd>" +
+      escapeHtml(fields.format || "") +
       "</dd></div><div><dt>When</dt><dd>" +
       escapeHtml(fields.when) +
       "</dd></div><div><dt>Location</dt><dd>" +
       escapeHtml(fields.where) +
-      "</dd></div><div><dt>Topic outline</dt><dd>" +
+      "</dd></div><div><dt>Details</dt><dd>" +
       escapeHtml(fields.topicOutline || "") +
       "</dd></div><div><dt>Session maker</dt><dd>" +
       escapeHtml(email || "") +
@@ -1884,7 +1914,7 @@
 
   function attendedRowHtml(session, data) {
     if (!session || !String(session.course || "").trim()) return "";
-    var label = rsvpStatusLabel(session, data) || "Attended";
+    var label = rsvpStatusLabel(session, data) || "You went";
     var reported = hasReport(session.id);
     var actions;
     if (reported) {
@@ -1938,8 +1968,8 @@
     var ids = getRsvpIds();
     if (ids.length === 0) {
       mount.innerHTML =
-        '<p class="schedule-message">No attended sessions yet. RSVP from a Session page, then return here to report if needed.</p>' +
-        '<p class="schedule-search-note"><a href="search.html">Find a session on Search</a></p>';
+        '<p class="schedule-message">No RSVPs yet. RSVP from a session, then come back here to report if needed.</p>' +
+        '<p class="schedule-search-note"><a href="search.html">Find a session</a></p>';
       return;
     }
     var rows = ids
@@ -1953,8 +1983,8 @@
     mount.innerHTML =
       (rows.length
         ? rows.join("")
-        : '<p class="schedule-message">No attended sessions yet.</p>') +
-      '<p class="schedule-search-note"><a href="search.html">Back to Search</a></p>';
+        : '<p class="schedule-message">No RSVPs yet.</p>') +
+      '<p class="schedule-search-note"><a href="search.html">Back to Find a session</a></p>';
 
     var buttons = mount.querySelectorAll("[data-attended-report]");
     for (var i = 0; i < buttons.length; i++) {
@@ -1979,6 +2009,7 @@
     if (!form || !dialog) return;
     var pending = null;
 
+    fillPublishNames(root, data);
     fillPublishLocations(root, data, "");
 
     var whenInputs = root.querySelectorAll(

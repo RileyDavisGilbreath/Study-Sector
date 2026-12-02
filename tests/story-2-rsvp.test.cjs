@@ -58,10 +58,10 @@ run("RSVP / cancel / no dupes; Attended vs You're going", () => {
   assert.deepStrictEqual(app.getRsvpIds(), ["ch101"]);
   assert.strictEqual(
     app.rsvpStatusLabel(app.findSessionById(data, "ch101"), data),
-    "Attended"
+    "You went"
   );
   assert.ok(app.rsvpControlsHtml(app.findSessionById(data, "ch101"), data).includes("Cancel RSVP"));
-  assert.ok(app.rsvpControlsHtml(app.findSessionById(data, "ch101"), data).includes("Attended"));
+  assert.ok(app.rsvpControlsHtml(app.findSessionById(data, "ch101"), data).includes("You went"));
   app.addRsvp("ch101");
   assert.deepStrictEqual(app.getRsvpIds(), ["ch101"]);
   app.addRsvp("py211");
@@ -81,7 +81,7 @@ run("Search Attended list newest first with labels", () => {
   app.addRsvp("ch101");
   app.addRsvp("py211");
   const view = app.searchView(data, {});
-  assert.strictEqual(view.heading, "Attended");
+  assert.strictEqual(view.heading, "My RSVPs");
   assert.deepStrictEqual(
     view.sessions.map((s) => s.id),
     ["py211", "ch101"]
@@ -89,7 +89,7 @@ run("Search Attended list newest first with labels", () => {
   const pyCard = app.cardHtml(view.sessions[0], new URLSearchParams(), app.rsvpStatusLabel(view.sessions[0], data));
   const chCard = app.cardHtml(view.sessions[1], new URLSearchParams(), app.rsvpStatusLabel(view.sessions[1], data));
   assert.ok(pyCard.includes("In progress"));
-  assert.ok(chCard.includes("Attended"));
+  assert.ok(chCard.includes("You went"));
 });
 
 run("Attended + Format Overview keeps Attended label on CH 101", () => {
@@ -100,7 +100,7 @@ run("Attended + Format Overview keeps Attended label on CH 101", () => {
   assert.ok(view.sessions.every((s) => s.format === "Overview"));
   const ch = view.sessions.find((s) => s.id === "ch101");
   assert.ok(ch);
-  assert.strictEqual(app.rsvpStatusLabel(ch, data), "Attended");
+  assert.strictEqual(app.rsvpStatusLabel(ch, data), "You went");
 });
 
 run("cancel all → Recently made, no status words", () => {

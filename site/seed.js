@@ -51,7 +51,7 @@ window.STUDY_SECTOR = {
     },
     {
       id: "py211",
-      name: "Physics Drop-in Hours",
+      name: "Newton's Laws",
       kind: "Official",
       format: "Drop-in",
       course: "PY 211",
@@ -89,7 +89,7 @@ window.STUDY_SECTOR = {
     },
     {
       id: "bsc114",
-      name: "Biology Drop-in",
+      name: "Cell Biology",
       kind: "Official",
       format: "Drop-in",
       course: "BSC 114",
@@ -151,7 +151,7 @@ window.STUDY_SECTOR = {
     },
     {
       id: "engr111",
-      name: "Design Process Overview",
+      name: "Design Process",
       kind: "Official",
       format: "Overview",
       course: "ENGR 111",
@@ -177,7 +177,7 @@ window.STUDY_SECTOR = {
     },
     {
       id: "math126",
-      name: "Calc II Drop-in",
+      name: "Series Practice",
       kind: "Official",
       format: "Drop-in",
       course: "MATH 126",

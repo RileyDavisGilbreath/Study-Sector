@@ -148,7 +148,7 @@ run("schedule.html has consent, modes, and result mount", () => {
   assert.ok(html.includes("data-schedule-photo"));
   assert.ok(html.includes("data-schedule-delete"));
   assert.ok(html.includes("data-schedule-results"));
-  assert.ok(html.includes("Full Search is always available"));
+  assert.ok(html.includes("Find a session"));
   assert.ok(!html.includes("Let AI scan your week"));
   assert.ok(!html.includes("Analyzing"));
 });

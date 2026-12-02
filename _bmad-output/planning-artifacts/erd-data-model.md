@@ -2,7 +2,7 @@
 
 Conceptual model of what the static demo already has: seed (`STUDY_SECTOR`) + `sessionStorage` writes. No invented backend tables beyond what’s implied by the site.
 
-**Chen notation (one-page diagram with attribute ovals):** [`erd-chen-full.png`](./erd-chen-full.png) · [`erd-chen.md`](./erd-chen.md)
+**Block diagram (the hand-in):** [`erd-block.png`](./erd-block.png)
 
 ```mermaid
 erDiagram

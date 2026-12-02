@@ -657,13 +657,18 @@ main {
 .search-toolbar__all {
   flex: 0 0 auto;
   margin-bottom: 2px;
+  padding: 0.9rem 1.4rem;
+  border: 2px solid var(--color-crimson);
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
 }
 
 .search-toolbar__all.is-active,
 .search-toolbar__all[aria-pressed="true"] {
-  background: var(--color-crimson);
+  background: var(--color-crimson-deep);
   color: var(--color-crimson-foreground);
-  border-color: var(--color-crimson);
+  border-color: var(--color-ink);
 }
 
 .search-toolbar__all.is-active:hover,
